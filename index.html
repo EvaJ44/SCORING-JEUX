@@ -1,0 +1,2528 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f2a44">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Scoring Jeux">
+  <title>Scoring Jeux – Compteur de points</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%22110%22 fill=%22%231f2a44%22/%3E%3Crect x=%22120%22 y=%22130%22 width=%22230%22 height=%22230%22 rx=%2244%22 fill=%22%23e07a5f%22 transform=%22rotate(-12 235 245)%22/%3E%3Crect x=%22170%22 y=%22160%22 width=%22230%22 height=%22230%22 rx=%2244%22 fill=%22%23f3f1ec%22/%3E%3Ccircle cx=%22230%22 cy=%22220%22 r=%2222%22 fill=%22%231f2a44%22/%3E%3Ccircle cx=%22340%22 cy=%22220%22 r=%2222%22 fill=%22%231f2a44%22/%3E%3Ccircle cx=%22285%22 cy=%22275%22 r=%2222%22 fill=%22%231f2a44%22/%3E%3Ccircle cx=%22230%22 cy=%22330%22 r=%2222%22 fill=%22%231f2a44%22/%3E%3Ccircle cx=%22340%22 cy=%22330%22 r=%2222%22 fill=%22%231f2a44%22/%3E%3C/svg%3E" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%22110%22 fill=%22%231f2a44%22/%3E%3Crect x=%22120%22 y=%22130%22 width=%22230%22 height=%22230%22 rx=%2244%22 fill=%22%23e07a5f%22 transform=%22rotate(-12 235 245)%22/%3E%3Crect x=%22170%22 y=%22160%22 width=%22230%22 height=%22230%22 rx=%2244%22 fill=%22%23f3f1ec%22/%3E%3Ccircle cx=%22230%22 cy=%22220%22 r=%2222%22 fill=%22%231f2a44%22/%3E%3Ccircle cx=%22340%22 cy=%22220%22 r=%2222%22 fill=%22%231f2a44%22/%3E%3Ccircle cx=%22285%22 cy=%22275%22 r=%2222%22 fill=%22%231f2a44%22/%3E%3Ccircle cx=%22230%22 cy=%22330%22 r=%2222%22 fill=%22%231f2a44%22/%3E%3Ccircle cx=%22340%22 cy=%22330%22 r=%2222%22 fill=%22%231f2a44%22/%3E%3C/svg%3E">
+  <style>
+:root {
+  --bg: #f3f1ec;
+  --card: #ffffff;
+  --surface: #f6f4ef;
+  --ink: #1f2a44;
+  --muted: #5c6573;
+  --line: #e2ddd3;
+  --primary: #1f2a44;
+  --accent: #e07a5f;
+  --ok: #1f8a7d;
+  --bad: #d62839;
+  --warn: #b7791f;
+  --gold: #e9b949;
+  --banner-bg: #fff4d6;
+  --banner-over-bg: #e7f6f3;
+  --radius: 16px;
+  --shadow: 0 2px 10px rgba(31, 42, 68, .08);
+  --game: #1f2a44;
+}
+
+[data-theme="dark"] {
+  --bg: #111622;
+  --card: #1b2233;
+  --surface: #252e42;
+  --ink: #f1f4f9;
+  --muted: #a3aec2;
+  --line: #2f3a52;
+  --ok: #4ad4c2;
+  --bad: #ff6b7a;
+  --warn: #f4c152;
+  --banner-bg: #2f291a;
+  --banner-over-bg: #17332e;
+  --shadow: 0 3px 12px rgba(0, 0, 0, .35);
+}
+
+[data-size="large"] { font-size: 18px; }
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; overflow-x: hidden; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.4;
+  min-height: 100vh;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+
+#app { max-width: 780px; width: 100%; margin: 0 auto; padding: 0 12px calc(88px + env(safe-area-inset-bottom)); }
+
+/* ---------- Header ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+  margin: 0 -12px 12px;
+  background: var(--game); color: #fff;
+  box-shadow: var(--shadow);
+}
+.topbar h1 { font-size: 1.15rem; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .icon-btn { background: rgba(255,255,255,.16); color: #fff; border: 0; }
+.icon-btn {
+  width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--card); display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.2rem; flex: none;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 14px; margin-bottom: 14px;
+}
+.card h2 { margin: 0 0 10px; font-size: 1.1rem; }
+.card h3 { margin: 14px 0 8px; font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.muted { color: var(--muted); }
+.small { font-size: .85rem; }
+.hint { font-size: .88rem; color: var(--muted); margin: 6px 0; }
+.error { color: var(--bad); font-weight: 700; margin: 8px 0; }
+.warning { color: var(--warn); font-weight: 700; margin: 8px 0; }
+.banner {
+  padding: 12px 14px; border-radius: 12px; margin-bottom: 12px; font-weight: 600;
+  background: var(--banner-bg); border: 1px solid var(--gold);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.banner.over { background: var(--banner-over-bg); border-color: var(--ok); }
+.dealer-pill { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .92rem; }
+.mini-btn {
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 8px; width: 34px; height: 34px; font-size: 1rem; font-weight: 700;
+}
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line); font-size: .75rem; font-weight: 700;
+}
+
+/* ---------- Avatars ---------- */
+.av {
+  width: 32px; height: 32px; border-radius: 50%; color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: .9rem; flex: none;
+}
+.av.sm { width: 26px; height: 26px; font-size: .78rem; }
+.av.lg { width: 40px; height: 40px; font-size: 1.15rem; }
+.av-team { display: inline-flex; align-items: center; }
+.av-team .av + .av { margin-left: -8px; outline: 2px solid var(--card); }
+.phead { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+
+.color-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.color-dot { width: 38px; height: 38px; border-radius: 50%; border: 3px solid transparent; }
+.color-dot.active { border-color: var(--ink); transform: scale(1.1); }
+
+/* ---------- Home ---------- */
+.hero { text-align: center; padding: 14px 0 8px; position: relative; }
+.hero-bar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 4px; }
+.hero h1 { margin: 0; font-size: 1.75rem; }
+.hero p { margin: 4px 0 0; color: var(--muted); }
+.game-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+@media (min-width: 560px) { .game-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
+.game-tile {
+  border: 0; border-radius: var(--radius); padding: 14px 12px; text-align: left;
+  color: #fff; box-shadow: var(--shadow); min-height: 112px; width: 100%;
+  display: flex; flex-direction: column; justify-content: space-between;
+  transition: transform .1s;
+}
+.game-tile:active { transform: scale(.97); }
+.game-tile .emoji { font-size: 1.9rem; line-height: 1; }
+.game-tile b { font-size: 1.02rem; display: block; line-height: 1.2; }
+.game-tile span { font-size: .78rem; opacity: .9; display: block; margin-top: 2px; }
+.section-title { font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 18px 4px 8px; font-weight: 700; }
+
+.session-item {
+  display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px;
+  background: var(--card); box-shadow: var(--shadow); margin-bottom: 8px; cursor: pointer;
+}
+.session-item .emoji { font-size: 1.5rem; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; flex: none; }
+.session-item .info { flex: 1; min-width: 0; }
+.session-item .info b { display: block; }
+.session-item .info span { font-size: .84rem; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-item .chev { font-size: 1.3rem; color: var(--muted); }
+
+/* ---------- Buttons ---------- */
+.btn {
+  border: 0; border-radius: 12px; padding: 13px 16px; min-height: 46px; font-weight: 700;
+  background: var(--game); color: #fff; box-shadow: var(--shadow);
+}
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.secondary { background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+.btn.danger { background: var(--bad); }
+.btn.block { width: 100%; }
+.actions { display: flex; gap: 10px; margin-top: 14px; }
+.actions .btn { flex: 1; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip {
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px;
+  padding: 9px 14px; min-height: 40px; font-size: .92rem; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.chip.active { background: var(--game); color: #fff; border-color: var(--game); }
+.chip.add { border-style: dashed; background: var(--card); }
+
+.phase-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; background: var(--surface); padding: 4px; border-radius: 12px; }
+.phase-tab { border: 0; background: transparent; border-radius: 9px; padding: 10px; font-weight: 700; color: var(--muted); }
+.phase-tab.active { background: var(--game); color: #fff; }
+
+/* ---------- Form ---------- */
+label.field { display: block; margin-bottom: 14px; }
+label.field > span { display: block; font-size: .86rem; color: var(--muted); margin-bottom: 5px; font-weight: 700; }
+input[type=text], input[type=number], select {
+  width: 100%; padding: 11px 12px; min-height: 44px; font-size: 16px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+}
+input[type=number] { text-align: center; }
+input:focus, select:focus { outline: 2px solid var(--game); outline-offset: 0; }
+.checkbox { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: 600; min-height: 36px; }
+.checkbox input { width: 22px; height: 22px; flex: none; accent-color: var(--game); }
+.row { display: flex; gap: 8px; align-items: center; }
+.row > * { flex: 1; }
+
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+.stepper button { width: 44px; height: 44px; border: 0; background: var(--surface); font-size: 1.3rem; font-weight: 700; }
+.stepper button:active { background: var(--line); }
+.stepper .val { min-width: 44px; text-align: center; font-weight: 800; font-size: 1.1rem; }
+
+/* player rows in round forms */
+.prow { border-top: 1px solid var(--line); padding: 12px 0; }
+.prow:first-of-type { border-top: 0; }
+.prow .pname { font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.prow .fields { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.prow .f { display: flex; flex-direction: column; gap: 4px; }
+.prow .f > label { font-size: .78rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+.prow .f input[type=number] { width: 96px; }
+
+.calc-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.calc-line > span { flex: 1; font-weight: 600; font-size: .94rem; }
+.calc-total { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--surface); text-align: center; font-size: 1.05rem; }
+
+.preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 2px dashed var(--line); }
+.preview div { background: var(--surface); border-radius: 10px; padding: 8px; text-align: center; }
+.preview span { display: block; font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preview b { font-size: 1.2rem; }
+.pos { color: var(--ok); }
+.neg { color: var(--bad); }
+
+/* ---------- Ranking ---------- */
+.ranking { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.rank-card { background: var(--card); border-radius: 14px; padding: 10px 12px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rank-card.first { outline: 2px solid var(--gold); }
+.rank-card .medal { font-size: 1.25rem; width: 26px; text-align: center; flex: none; }
+.rank-card .nm { flex: 1; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .94rem; }
+.rank-card .tot { font-weight: 800; font-size: 1.25rem; flex: none; }
+
+/* ---------- Tables ---------- */
+.table-wrap { overflow-x: auto; margin: 0 -14px; padding: 0 14px; -webkit-overflow-scrolling: touch; }
+table.score { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.score th, table.score td { padding: 9px 6px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.score th { font-size: .84rem; color: var(--muted); font-weight: 700; }
+table.score td:first-child, table.score th:first-child { text-align: left; color: var(--muted); font-size: .86rem; position: sticky; left: 0; background: var(--card); z-index: 1; }
+table.score tbody tr { cursor: pointer; }
+table.score tbody tr:hover td { background: var(--surface); }
+table.score tbody tr.editing td { background: var(--banner-bg); }
+table.score tfoot td { font-weight: 800; font-size: 1.05rem; border-bottom: 0; border-top: 2px solid var(--ink); }
+table.score td small { display: block; font-size: .74rem; color: var(--muted); font-weight: 400; }
+table.score td input[type=number] { width: 68px; min-height: 40px; padding: 6px 4px; }
+table.score tr.computed td { background: var(--surface); font-style: italic; }
+table.score tr.subtotal td { font-weight: 700; }
+
+/* ---------- Counters ---------- */
+.undo-bar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.undo-bar .btn { min-height: 40px; padding: 8px 14px; font-size: .9rem; }
+.counter-player { border-left: 6px solid var(--game); }
+.counter-player .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.counter-player .head b { font-size: 1.1rem; }
+.counter-player .head .big { font-size: 1.85rem; font-weight: 800; }
+.counter-line { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.counter-line .lbl { flex: 1; min-width: 115px; font-weight: 600; }
+.counter-line .v { font-size: 1.3rem; font-weight: 800; min-width: 48px; text-align: center; }
+.counter-line .btns { display: flex; gap: 5px; flex-wrap: wrap; }
+.counter-line .btns button { min-width: 44px; height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-weight: 700; font-size: .95rem; }
+.counter-line .btns button.minus { color: var(--bad); }
+.counter-line .btns button.plus { color: var(--ok); }
+
+/* ---------- Setup ---------- */
+.selected-players { list-style: none; padding: 0; margin: 0 0 12px; }
+.selected-players li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface); border-radius: 12px; margin-bottom: 6px; }
+.selected-players li .n { width: 24px; height: 24px; border-radius: 50%; background: var(--game); color: #fff; font-size: .78rem; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+.selected-players li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selected-players li button { border: 0; background: transparent; font-size: 1.1rem; width: 36px; height: 36px; flex: none; }
+
+/* ---------- Stats & Records ---------- */
+.records-list { display: flex; flex-direction: column; gap: 8px; }
+.rec-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; background: var(--surface); cursor: pointer; }
+.rec-ico { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; color: #fff; flex: none; }
+.rec-mid { flex: 1; min-width: 0; }
+.rec-mid b { display: block; font-size: .95rem; }
+.rec-mid span { display: block; font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec-val { font-size: 1.25rem; font-weight: 800; }
+
+.stat-who { display: flex; align-items: center; gap: 10px; }
+.stat-who b { display: block; font-size: 1.08rem; }
+.stat-who span { font-size: .86rem; color: var(--muted); }
+.stat-games { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.stat-g { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: var(--surface); font-size: .88rem; flex-wrap: wrap; }
+
+/* ---------- Podium & Confetti ---------- */
+.podium { text-align: center; padding: 18px 14px; }
+.podium .trophy { font-size: 3.4rem; }
+.podium h2 { font-size: 1.45rem; margin: 6px 0 0; }
+.confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 300; }
+
+/* ---------- Modal / Toast ---------- */
+.modal-back { position: fixed; inset: 0; background: rgba(10, 14, 26, .6); display: flex; align-items: flex-end; justify-content: center; z-index: 100; }
+.modal { background: var(--card); color: var(--ink); width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom)); }
+@media (min-width: 600px) { .modal-back { align-items: center; } .modal { border-radius: 20px; } }
+.modal h2 { margin-top: 0; display: flex; align-items: center; gap: 10px; }
+#toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(100px); background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 999px; transition: transform .25s; z-index: 200; font-weight: 700; white-space: nowrap; }
+#toast.show { transform: translateX(-50%) translateY(0); }
+
+.rules { font-size: .94rem; line-height: 1.5; }
+.rules ul { padding-left: 20px; margin: 6px 0; }
+.rules li { margin-bottom: 5px; }
+.empty { text-align: center; color: var(--muted); padding: 20px; }
+
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="modal-root"></div>
+  <div id="toast"></div>
+  <script>
+'use strict';
+// ===== js\core.js =====
+/* ==========================================================
+   Scoring Jeux – noyau : utilitaires, stockage, composants
+   ========================================================== */
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const num = v => (v === null || v === undefined || v === '' || isNaN(+v)) ? 0 : +v;
+const sum = a => a.reduce((x, y) => x + num(y), 0);
+const clone = o => JSON.parse(JSON.stringify(o));
+const zeros = n => Array(n).fill(0);
+const fill = (n, v) => Array(n).fill(v);
+const fmt = v => { if (v === null || v === undefined || isNaN(v)) return '–'; const r = Math.round(v * 10) / 10; return (r > 0 ? '' : '') + r; };
+const signed = v => { const r = Math.round(num(v) * 10) / 10; return r > 0 ? '+' + r : String(r); };
+const signCls = v => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+
+function getPath(obj, path) {
+  return path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);
+}
+function setPath(obj, path, value) {
+  const keys = path.split('.');
+  let o = obj;
+  for (let i = 0; i < keys.length - 1; i++) {
+    const k = keys[i];
+    if (o[k] == null || typeof o[k] !== 'object') o[k] = /^\d+$/.test(keys[i + 1]) ? [] : {};
+    o = o[k];
+  }
+  o[keys[keys.length - 1]] = value;
+}
+
+/* ---------------- Stockage ---------------- */
+const Store = {
+  KEY: 'scoring-jeux-v1',
+  data: { players: [], sessions: [] },
+  load() {
+    try { const d = JSON.parse(localStorage.getItem(this.KEY)); if (d) this.data = d; } catch (e) { /* ignore */ }
+    this.data.players ||= [];
+    this.data.sessions ||= [];
+    this.data.profiles ||= {};
+    this.data.settings = { theme: 'auto', size: 'normal', sound: true, wake: true, ...(this.data.settings || {}) };
+  },
+  save() { localStorage.setItem(this.KEY, JSON.stringify(this.data)); },
+  session(id) { return this.data.sessions.find(s => s.id === id); },
+  rememberPlayers(names) {
+    names.forEach(n => {
+      const i = this.data.players.indexOf(n);
+      if (i >= 0) this.data.players.splice(i, 1);
+      this.data.players.unshift(n);
+    });
+    this.save();
+  }
+};
+
+/* ---------------- Profils joueurs (avatar & couleur) ---------------- */
+const PALETTE = ['#e07a5f', '#3d85c6', '#2a9d8f', '#9b5de5', '#f4a261', '#e63946', '#43aa8b', '#f15bb5', '#577590', '#b5838d', '#6a994e', '#ff9f1c'];
+const AVATARS = ['🦊', '🐻', '🐼', '🐸', '🦁', '🐯', '🐙', '🦄', '🐧', '🦉', '🐢', '🐝', '🦖', '🐳', '🦩', '🐨', '🐰', '🐶', '🐱', '👑', '🌟', '🍀', '🔥', '⚡', '🎩', '🏴‍☠️', '🧙', '🤠', '👽', '🤖'];
+function hashStr(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; }
+function profileOf(name) {
+  const p = Store.data.profiles[name] || {};
+  return { color: p.color || PALETTE[hashStr(name) % PALETTE.length], emoji: p.emoji || '' };
+}
+/* Pastille ronde : emoji ou initiale sur la couleur du joueur.
+   Pour un nom d'équipe "A & B", affiche les deux pastilles. */
+function avatar(name, cls = '') {
+  if (String(name).includes(' & ')) return `<span class="av-team">${String(name).split(' & ').map(n => avatar(n, cls)).join('')}</span>`;
+  const p = profileOf(name);
+  const label = p.emoji || esc(String(name).trim().charAt(0).toUpperCase() || '?');
+  return `<span class="av ${cls}" style="background:${p.color}">${label}</span>`;
+}
+const colorOf = name => profileOf(String(name).split(' & ')[0]).color;
+
+/* ---------------- Réglages d'affichage ---------------- */
+function applySettings() {
+  const st = Store.data.settings;
+  const dark = st.theme === 'dark' || (st.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.documentElement.dataset.size = st.size || 'normal';
+}
+
+/* ---------------- Registre des jeux ---------------- */
+const GAMES = {};
+const GAME_ORDER = [];
+function registerGame(def) { GAMES[def.id] = def; GAME_ORDER.push(def.id); }
+
+/* ---------------- Composants HTML ---------------- */
+const UI = {
+  stepper(path, value, o = {}) {
+    const step = o.step || 1;
+    const a = (k, v) => v !== undefined ? ` data-${k}="${v}"` : '';
+    return `<div class="stepper">
+      <button type="button" data-path="${path}" data-step="${-step}"${a('min', o.min)}${a('max', o.max)} aria-label="moins">−</button>
+      <span class="val">${fmt(num(value))}</span>
+      <button type="button" data-path="${path}" data-step="${step}"${a('min', o.min)}${a('max', o.max)} aria-label="plus">+</button>
+    </div>`;
+  },
+  chips(path, current, options, o = {}) {
+    return `<div class="chips">${options.map(opt => {
+      const [value, label] = Array.isArray(opt) ? opt : [opt, opt];
+      const active = String(current) === String(value);
+      const tog = o.toggle !== undefined ? ` data-toggle="${o.toggle}"` : '';
+      return `<button type="button" class="chip${active ? ' active' : ''}" data-path="${path}" data-set="${esc(value)}"${tog}>${label}</button>`;
+    }).join('')}</div>`;
+  },
+  number(path, value, o = {}) {
+    const attrs = Object.entries(o).map(([k, v]) => ` ${k}="${esc(v)}"`).join('');
+    const val = (value === null || value === undefined) ? '' : value;
+    return `<input type="number" inputmode="decimal" data-path="${path}" value="${esc(val)}"${attrs}>`;
+  },
+  select(path, value, options) {
+    return `<select data-path="${path}">${options.map(opt => {
+      const [v, l] = Array.isArray(opt) ? opt : [opt, opt];
+      return `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(l)}</option>`;
+    }).join('')}</select>`;
+  },
+  playerChips(path, current, names, o = {}) {
+    return UI.chips(path, current, names.map((n, i) => [i, esc(n)]), o);
+  },
+  /* compteur compact : libellé + stepper sur une ligne */
+  line(label, path, value, o = {}) {
+    return `<div class="calc-line"><span>${label}</span>${UI.stepper(path, value, o)}</div>`;
+  },
+  /* bouton d'action géré par def.actions[name] */
+  action(name, label, o = {}) {
+    const data = Object.entries(o.data || {}).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
+    return `<button type="button" class="${o.cls || 'btn secondary'}" data-action="${name}"${data}${o.style ? ` style="${o.style}"` : ''}>${label}</button>`;
+  }
+};
+
+/* Liaison générique formulaire <-> objet.
+   - boutons [data-step] : incrément
+   - boutons [data-set]  : affectation (avec [data-toggle] = valeur si re-clic)
+   - inputs  : mise à jour "douce" (sans re-rendu, pour garder le focus)
+   - selects / checkbox : mise à jour + re-rendu complet */
+function parseVal(v) {
+  if (v === 'null') return null;
+  if (v === 'true') return true;
+  if (v === 'false') return false;
+  if (/^-?\d+(\.\d+)?$/.test(v)) return +v;
+  return v;
+}
+function bindForm(root, getObj, onChange) {
+  root.addEventListener('click', e => {
+    const b = e.target.closest('button[data-path]');
+    if (!b || !root.contains(b)) return;
+    const obj = getObj();
+    const path = b.dataset.path;
+    if (b.dataset.step !== undefined) {
+      let v = num(getPath(obj, path)) + num(b.dataset.step);
+      if (b.dataset.min !== undefined) v = Math.max(num(b.dataset.min), v);
+      if (b.dataset.max !== undefined) v = Math.min(num(b.dataset.max), v);
+      setPath(obj, path, Math.round(v * 100) / 100);
+    } else if (b.dataset.set !== undefined) {
+      let v = parseVal(b.dataset.set);
+      if (b.dataset.toggle !== undefined && String(getPath(obj, path)) === String(v)) v = parseVal(b.dataset.toggle);
+      setPath(obj, path, v);
+    }
+    onChange(false);
+  });
+  root.addEventListener('input', e => {
+    const i = e.target;
+    if (!i.dataset || !i.dataset.path || i.tagName !== 'INPUT' || i.type === 'checkbox') return;
+    const v = i.type === 'number' ? (i.value === '' ? null : +i.value) : i.value;
+    setPath(getObj(), i.dataset.path, v);
+    onChange(true);
+  });
+  root.addEventListener('change', e => {
+    const i = e.target;
+    if (!i.dataset || !i.dataset.path) return;
+    if (i.tagName === 'SELECT') setPath(getObj(), i.dataset.path, parseVal(i.value));
+    else if (i.type === 'checkbox') setPath(getObj(), i.dataset.path, i.checked);
+    else return;
+    onChange(false);
+  });
+}
+
+/* ---------------- Modale / toast ---------------- */
+function modal(html, onMount) {
+  const root = $('#modal-root');
+  root.innerHTML = `<div class="modal-back"><div class="modal">${html}</div></div>`;
+  const back = $('.modal-back', root);
+  const close = () => { root.innerHTML = ''; };
+  back.addEventListener('click', e => { if (e.target === back || e.target.closest('[data-close]')) close(); });
+  if (onMount) onMount($('.modal', root), close);
+  return close;
+}
+function confirmBox(message, okLabel = 'Confirmer', danger = false) {
+  return new Promise(resolve => {
+    modal(`<h2>${esc(message)}</h2>
+      <div class="actions"><button class="btn secondary" data-close>Annuler</button>
+      <button class="btn ${danger ? 'danger' : ''}" id="ok">${esc(okLabel)}</button></div>`,
+      (el, close) => {
+        $('#ok', el).onclick = () => { close(); resolve(true); };
+        $('[data-close]', el).addEventListener('click', () => resolve(false));
+      });
+  });
+}
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ---------------- Calculs communs ---------------- */
+function columnsOf(s) {
+  const def = GAMES[s.gameId];
+  return def.columns ? def.columns(s) : s.players;
+}
+function totalsOf(s) {
+  const def = GAMES[s.gameId];
+  const cols = columnsOf(s);
+  if (def.type === 'rounds') {
+    const t = zeros(cols.length);
+    s.rounds.forEach(r => r.scores.forEach((v, i) => { t[i] += num(v); }));
+    return t.map(v => Math.round(v * 10) / 10);
+  }
+  return cols.map((_, i) => def.score(s, i));
+}
+/* Classement : renvoie [{i, name, total, rank}] trié */
+function rankingOf(s) {
+  const def = GAMES[s.gameId];
+  const cols = columnsOf(s);
+  const totals = totalsOf(s);
+  const low = typeof def.lowWins === 'function' ? def.lowWins(s) : !!def.lowWins;
+  const forced = def.forcedWinner ? def.forcedWinner(s) : -1;
+  const tb = i => (def.tiebreak ? def.tiebreak(s, i) : 0);
+  const list = cols.map((name, i) => ({ i, name, total: totals[i] }));
+  const key = x => [x.i === forced ? 0 : 1, low ? x.total : -x.total, tb(x.i)];
+  const cmp = (a, b) => { const ka = key(a), kb = key(b); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; };
+  list.sort(cmp);
+  list.forEach((x, k) => { x.rank = (k > 0 && cmp(list[k - 1], x) === 0) ? list[k - 1].rank : k + 1; });
+  return list;
+}
+const MEDALS = ['🥇', '🥈', '🥉'];
+
+// ===== js\extras.js =====
+/* ==========================================================
+   Scoring Jeux – extras : Wake Lock, confettis/son,
+   partage image du podium, statistiques & records
+   ========================================================== */
+
+/* ---------------- Écran toujours allumé (Wake Lock) ---------------- */
+const Wake = {
+  lock: null,
+  active: false,
+  async set(on) {
+    this.active = !!on;
+    if (!('wakeLock' in navigator)) return;
+    if (this.active && Store.data.settings.wake) {
+      if (this.lock) return;
+      try {
+        this.lock = await navigator.wakeLock.request('screen');
+        this.lock.addEventListener('release', () => { this.lock = null; });
+      } catch (e) { /* silencieux si refusé */ }
+    } else if (this.lock) {
+      try { await this.lock.release(); } catch (e) { /* ignore */ }
+      this.lock = null;
+    }
+  }
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Wake.active) Wake.set(true);
+});
+
+/* ---------------- Donneur / premier joueur ---------------- */
+function dealerIndex(s, idx) {
+  const n = s.players.length;
+  if (!n) return 0;
+  return (num(s.data?.firstDealer) + idx) % n;
+}
+
+/* ---------------- Confettis & son de victoire ---------------- */
+function playVictorySound() {
+  if (!Store.data.settings.sound) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    const notes = [523.25, 659.25, 783.99, 1046.5]; // Do5 Mi5 Sol5 Do6
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = freq;
+      const t0 = ctx.currentTime + i * 0.11;
+      const dur = i === notes.length - 1 ? 0.45 : 0.14;
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.18, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    });
+    setTimeout(() => ctx.close().catch(() => { }), 1200);
+  } catch (e) { /* ignore */ }
+}
+
+function launchConfetti() {
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const canvas = document.createElement('canvas');
+  canvas.className = 'confetti-canvas';
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = window.innerWidth, H = window.innerHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  const colors = ['#e9b949', '#e07a5f', '#2a9d8f', '#3d85c6', '#9b5de5', '#f15bb5', '#ffffff'];
+  const parts = Array.from({ length: 90 }, () => ({
+    x: W * (0.2 + Math.random() * 0.6),
+    y: -10 - Math.random() * 120,
+    vx: (Math.random() - 0.5) * 6,
+    vy: 2.5 + Math.random() * 4.5,
+    r: 4 + Math.random() * 5,
+    rot: Math.random() * Math.PI * 2,
+    vrot: (Math.random() - 0.5) * 0.2,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  }));
+
+  const start = performance.now();
+  function tick(now) {
+    const dt = now - start;
+    ctx.clearRect(0, 0, W, H);
+    const alpha = dt > 2200 ? Math.max(0, 1 - (dt - 2200) / 800) : 1;
+    ctx.globalAlpha = alpha;
+    parts.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.rot += p.vrot;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.r, -p.r * 0.55, p.r * 2, p.r * 1.1);
+      ctx.restore();
+    });
+    if (dt < 3000) requestAnimationFrame(tick);
+    else canvas.remove();
+  }
+  requestAnimationFrame(tick);
+}
+
+function celebrate() {
+  launchConfetti();
+  playVictorySound();
+}
+
+/* ---------------- Partage image du podium ---------------- */
+function drawRoundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function buildPodiumCanvas(s) {
+  const def = GAMES[s.gameId];
+  const rk = rankingOf(s);
+  const W = 720;
+  const rowH = 74;
+  const H = 260 + rk.length * rowH + 56;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // fond
+  ctx.fillStyle = '#f3f1ec';
+  ctx.fillRect(0, 0, W, H);
+
+  // bandeau haut couleur du jeu
+  ctx.fillStyle = def.color || '#1f2a44';
+  ctx.fillRect(0, 0, W, 175);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 42px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`${def.icon}  ${def.name}`, W / 2, 74);
+
+  ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  const dt = new Date(s.finishedAt || Date.now()).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  ctx.fillText(dt + (s.rounds?.length ? ` · ${s.rounds.length} manches` : ''), W / 2, 118);
+
+  const winners = rk.filter(x => x.rank === 1).map(x => x.name).join(' & ');
+  ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#ffe58f';
+  ctx.fillText(`🏆 Victoire : ${winners}`, W / 2, 155);
+
+  // lignes de classement
+  let y = 205;
+  rk.forEach(x => {
+    drawRoundRect(ctx, 36, y, W - 72, 60, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    if (x.rank === 1) {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#e9b949';
+      ctx.stroke();
+    }
+
+    // médaille
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1f2a44';
+    ctx.font = 'bold 28px system-ui, sans-serif';
+    ctx.fillText(MEDALS[x.rank - 1] || `${x.rank}.`, 56, y + 40);
+
+    // pastille couleur
+    const prof = profileOf(x.name.split(' & ')[0]);
+    ctx.beginPath();
+    ctx.arc(124, y + 30, 18, 0, Math.PI * 2);
+    ctx.fillStyle = prof.color;
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 18px system-ui, sans-serif';
+    ctx.fillText(prof.emoji || x.name.trim().charAt(0).toUpperCase(), 124, y + 37);
+
+    // nom
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1f2a44';
+    ctx.font = 'bold 24px system-ui, sans-serif';
+    ctx.fillText(x.name, 158, y + 39);
+
+    // score
+    ctx.textAlign = 'right';
+    ctx.font = '800 28px system-ui, sans-serif';
+    ctx.fillText(`${fmt(x.total)} pts`, W - 56, y + 40);
+
+    y += rowH;
+  });
+
+  // pied de page
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#6b7280';
+  ctx.font = '600 18px system-ui, sans-serif';
+  ctx.fillText('🎲 Scoring Jeux', W / 2, H - 22);
+
+  return canvas;
+}
+
+function sharePodium(s) {
+  const def = GAMES[s.gameId];
+  const rk = rankingOf(s);
+  const canvas = buildPodiumCanvas(s);
+  const dataUrl = canvas.toDataURL('image/png');
+  const textSummary = `${def.icon} ${def.name}\n` + rk.map(x => `${MEDALS[x.rank - 1] || x.rank + '.'} ${x.name} : ${fmt(x.total)} pts`).join('\n');
+
+  modal(`<h2>📤 Partager le podium</h2>
+    <img src="${dataUrl}" alt="Podium" style="width:100%;border-radius:12px;border:1px solid var(--line);margin-bottom:12px">
+    <div class="actions" style="margin-top:0">
+      <button class="btn" id="sh-native">📤 Partager</button>
+      <button class="btn secondary" id="sh-dl">⬇️ Enregistrer</button>
+    </div>
+    <div class="actions">
+      <button class="btn secondary" id="sh-txt">📋 Copier texte</button>
+      <button class="btn secondary" data-close>Fermer</button>
+    </div>`, (el, close) => {
+    $('#sh-dl', el).onclick = () => {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `podium-${def.id}-${new Date().toISOString().slice(0, 10)}.png`;
+      a.click();
+      toast('Image téléchargée ✔');
+    };
+    $('#sh-txt', el).onclick = async () => {
+      try { await navigator.clipboard.writeText(textSummary); toast('Résumé copié ✔'); }
+      catch (e) { toast('Copie non disponible'); }
+    };
+    $('#sh-native', el).onclick = async () => {
+      canvas.toBlob(async blob => {
+        if (!blob) return;
+        const file = new File([blob], `podium-${def.id}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: `${def.name} – Podium`, text: textSummary }); close(); return; }
+          catch (e) { if (e.name === 'AbortError') return; }
+        } else if (navigator.share) {
+          try { await navigator.share({ title: `${def.name} – Podium`, text: textSummary }); close(); return; }
+          catch (e) { if (e.name === 'AbortError') return; }
+        }
+        // repli : téléchargement
+        $('#sh-dl', el).click();
+      }, 'image/png');
+    };
+  });
+}
+
+/* ---------------- Statistiques & Records ---------------- */
+function membersOfColumn(s, colName) {
+  return (s.gameId === 'belote' && s.players.length === 4) ? colName.split(' & ') : [colName];
+}
+
+function computeStatsAndRecords() {
+  const done = Store.data.sessions.filter(s => s.finishedAt && GAMES[s.gameId]);
+  const players = {}; // name -> { played, wins, games: { id: { played, wins, sum, best, low } }, beatenBy: { opp: count } }
+  const records = {}; // gameId -> { best: { name, total, date, id }, lowWins }
+
+  const ensureP = name => (players[name] ||= { name, played: 0, wins: 0, games: {}, beatenBy: {} });
+
+  done.forEach(s => {
+    const def = GAMES[s.gameId];
+    const rk = rankingOf(s);
+    const low = typeof def.lowWins === 'function' ? def.lowWins(s) : !!def.lowWins;
+    const winnersSet = new Set();
+    rk.filter(x => x.rank === 1).forEach(x => membersOfColumn(s, x.name).forEach(n => winnersSet.add(n)));
+
+    // records par jeu
+    rk.forEach(x => {
+      const rec = records[s.gameId];
+      const better = !rec || (low ? x.total < rec.total : x.total > rec.total);
+      if (better) records[s.gameId] = { gameId: s.gameId, name: x.name, total: x.total, date: s.finishedAt, sessionId: s.id, low };
+    });
+
+    // stats par joueur
+    rk.forEach(x => {
+      membersOfColumn(s, x.name).forEach(n => {
+        const p = ensureP(n);
+        p.played++;
+        if (x.rank === 1) p.wins++;
+        const g = (p.games[s.gameId] ||= { played: 0, wins: 0, sum: 0, best: null, low });
+        g.played++;
+        if (x.rank === 1) g.wins++;
+        g.sum += num(x.total);
+        if (g.best === null || (low ? x.total < g.best : x.total > g.best)) g.best = x.total;
+
+        // meilleur ennemi (ceux qui ont gagné quand ce joueur a perdu)
+        if (x.rank > 1) {
+          winnersSet.forEach(w => { if (w !== n) p.beatenBy[w] = (p.beatenBy[w] || 0) + 1; });
+        }
+      });
+    });
+  });
+
+  const playerList = Object.values(players).map(p => {
+    const enemies = Object.entries(p.beatenBy).sort((a, b) => b[1] - a[1]);
+    return {
+      ...p,
+      winRate: p.played ? Math.round((p.wins / p.played) * 100) : 0,
+      nemesis: enemies.length ? { name: enemies[0][0], count: enemies[0][1] } : null
+    };
+  }).sort((a, b) => b.wins - a.wins || b.played - a.played);
+
+  return { players: playerList, records, totalGames: done.length };
+}
+
+// ===== js\games\skullking.js =====
+/* Skull King – 2 temps + Extension Légendaire (jusqu'à 9 joueurs) */
+(function () {
+  const BASE_BONUSES = [
+    { key: 'c14', label: '14 de couleur', pts: 10, max: 3 },
+    { key: 'b14', label: '14 noir (Jolly Roger)', pts: 20, max: 1 },
+    { key: 'sir', label: 'Sirène prise par Pirate', pts: 20, max: 2 },
+    { key: 'pir', label: 'Pirate pris par Skull King', pts: 30, max: 6 },
+    { key: 'sk', label: 'Skull King pris par Sirène', pts: 40, max: 1 },
+    { key: 'loot', label: 'Butin (alliance réussie)', pts: 20, max: 2 }
+  ];
+
+  const EXP_BONUSES = [
+    { key: 'c8', label: '8 de l\'extension remporté', pts: 5, max: 4 },
+    { key: 'c7', label: '7 de l\'extension remporté', pts: -5, max: 4 },
+    { key: 'davy', label: 'Davy Jones · monstre marin détruit', pts: 20, max: 3 },
+    { key: 'mate', label: 'Second (First Mate) capturé', pts: 30, max: 1 }
+  ];
+
+  const EXP_GUIDE = `
+    <div class="rules">
+      <h3>Monstres marins</h3>
+      <ul>
+        <li><b>🐙 Kraken</b> : détruit le pli (personne ne le remporte).</li>
+        <li><b>🐋 Baleine Blanche</b> : annule les cartes spéciales ; la carte numérotée la plus forte (ou la plus faible selon variante) l'emporte. Si aucune carte numérotée : pli détruit.</li>
+        <li><b>🦈 Raie Tachetée</b> : inverse les valeurs numérotées (la plus faible l'emporte). Si plusieurs monstres sont joués, le <b>dernier posé</b> applique son effet.</li>
+      </ul>
+      <h3>Personnages & actions</h3>
+      <ul>
+        <li><b>⚓ Casier de Davy Jones</b> : détruit tous les monstres marins du pli et rapporte <b>+20 pts par monstre</b> (si pari réussi).</li>
+        <li><b>⚔️ Second (First Mate)</b> : pirate de haut rang ; rapporte <b>+30 pts</b> s'il est capturé par le Skull King ou une Sirène.</li>
+        <li><b>🏴‍☠️ Mary Thorne</b> : pirate supplémentaire (pouvoir de carte aléatoire).</li>
+        <li><b>🪵 Supplice de la Planche</b> : élimine un Pirate du pli.</li>
+        <li><b>💥 Dernière Salve</b> : permet de jouer une carte supplémentaire en fin de pli.</li>
+      </ul>
+      <h3>Cartes numérotées</h3>
+      <ul>
+        <li><b>7 & 8</b> : remporter un 7 donne <b>−5 pts</b>, un 8 donne <b>+5 pts</b> (si pari réussi). En cas d'égalité, la 1re posée gagne.</li>
+        <li><b>0 / 14</b> : vaut 0 ou 14 au choix (aucun bonus).</li>
+        <li><b>15 Joker</b> : suit la couleur demandée (hors atout noir) ou choisit la couleur en ouverture.</li>
+      </ul>
+    </div>`;
+
+  registerGame({
+    id: 'skullking',
+    name: 'Skull King',
+    subtitle: 'Paris, plis & Extension',
+    icon: '🏴‍☠️',
+    color: '#2b2d42',
+    type: 'rounds',
+    dealerRole: 'Donneur',
+    min: 2, max: 9,
+    options: [
+      { key: 'expansion', label: 'Extension Légendaire (Kraken, Baleine, Raie, Davy Jones, 7/8, jusqu\'à 9 j.)', type: 'checkbox', default: true },
+      { key: 'rounds', label: 'Nombre de manches', type: 'chips', choices: [[10, '10 (classique)'], [8, '8'], [5, '5 (rapide)']], default: 10 },
+      { key: 'rascal', label: 'Variante « Rascal » (pari réussi = 10 pts/carte, raté de 1 = moitié)', type: 'checkbox', default: false }
+    ],
+    rules: `<ul>
+      <li><b>En 2 temps</b> : saisissez les paris (avec option pour les masquer) puis passez aux plis et bonus.</li>
+      <li><b>Pari réussi</b> (≥ 1 pli) : 20 pts par pli annoncé + bonus (ou malus des 7).</li>
+      <li><b>Pari raté</b> : −10 pts par pli d'écart (aucun bonus ni malus de carte).</li>
+      <li><b>Pari zéro</b> : réussi = 10 × nb de cartes (+ bonus éventuels) ; raté = −10 × nb de cartes.</li>
+      <li><b>Bonus de base</b> : 14 couleur +10, 14 noir +20, sirène par pirate +20, pirate par Skull King +30, Skull King par sirène +40, butin +20.</li>
+      <li><b>Extension Légendaire</b> : carte 8 (+5), carte 7 (−5), monstre détruit par Davy Jones (+20/monstre), Second capturé (+30).</li>
+      <li><b>Rascal</b> : pari réussi = 10 × cartes ; raté de 1 = 5 × cartes ; sinon 0.</li>
+    </ul>`,
+    roundName: (s, i) => `Manche ${i + 1} · ${i + 1} carte${i ? 's' : ''}`,
+    newDraft: s => ({
+      phase: 'bids',
+      hideBids: false,
+      bids: zeros(s.players.length),
+      tricks: zeros(s.players.length),
+      bonus: zeros(s.players.length)
+    }),
+    renderDraft(s, d, idx) {
+      const n = idx + 1;
+      const isBids = (d.phase || 'results') === 'bids';
+      const hasExp = !!s.options.expansion;
+      const tabs = `<div class="phase-tabs">
+        <button type="button" class="phase-tab${isBids ? ' active' : ''}" data-path="phase" data-set="bids">1. Paris</button>
+        <button type="button" class="phase-tab${!isBids ? ' active' : ''}" data-path="phase" data-set="results">2. Plis & Bonus</button>
+      </div>`;
+
+      const expBtn = hasExp ? `<div style="display:flex;justify-content:flex-end;margin-bottom:6px">
+        <button type="button" class="chip" data-action="expGuide">🃏 Cartes Extension</button>
+      </div>` : '';
+
+      if (isBids) {
+        return `${tabs}${expBtn}
+          <label class="checkbox" style="margin:6px 0"><input type="checkbox" data-path="hideBids" ${d.hideBids ? 'checked' : ''}> 🙈 Masquer les paris saisis</label>
+          ${s.players.map((p, i) => `
+          <div class="prow">
+            <div class="pname">
+              <span class="phead">${avatar(p, 'sm')} ${esc(p)}</span>
+              ${d.hideBids
+                ? `<div class="chips">${Array.from({ length: n + 1 }, (_, k) => `<button type="button" class="chip" data-action="secretBid" data-p="${i}" data-v="${k}">${k}</button>`).join('')}
+                   <span class="muted small">${d.bids[i] !== null ? '✔' : ''}</span></div>`
+                : UI.stepper(`bids.${i}`, d.bids[i], { min: 0, max: n })}
+            </div>
+          </div>`).join('')}
+          <div class="actions" style="margin-top:10px">
+            <button type="button" class="btn block" data-path="phase" data-set="results">Passer aux plis →</button>
+          </div>`;
+      }
+
+      const bonusStep = hasExp ? 5 : 10;
+      const bonusMin = hasExp ? -40 : 0;
+
+      return `${tabs}${expBtn}
+        ${s.players.map((p, i) => `
+        <div class="prow">
+          <div class="pname">
+            <span class="phead">${avatar(p, 'sm')} ${esc(p)}</span>
+            <span class="badge">Pari : ${num(d.bids[i])}</span>
+          </div>
+          <div class="fields">
+            <div class="f"><label>Pari</label>${UI.stepper(`bids.${i}`, d.bids[i], { min: 0, max: n })}</div>
+            <div class="f"><label>Plis</label>${UI.stepper(`tricks.${i}`, d.tricks[i], { min: 0, max: n })}</div>
+            <div class="f"><label>Bonus${hasExp ? ' / 7-8' : ''}</label>
+              <div class="row" style="gap:6px">
+                ${UI.stepper(`bonus.${i}`, d.bonus[i], { min: bonusMin, step: bonusStep })}
+                <button type="button" class="icon-btn" data-action="bonusPicker" data-p="${i}" title="Assistant bonus">🏴‍☠️</button>
+              </div>
+            </div>
+          </div>
+        </div>`).join('')}`;
+    },
+    actions: {
+      expGuide() {
+        modal(`<h2>🃏 Cartes de l'Extension Légendaire</h2>${EXP_GUIDE}<div class="actions"><button class="btn" data-close>Fermer</button></div>`);
+      },
+      secretBid({ draft, dataset, refresh }) {
+        draft.bids[+dataset.p] = +dataset.v;
+        toast('Pari enregistré 🙈');
+        refresh();
+      },
+      bonusPicker({ session, draft, dataset, refresh }) {
+        const pi = +dataset.p;
+        const hasExp = !!session.options.expansion;
+        const list = hasExp ? [...BASE_BONUSES, ...EXP_BONUSES] : BASE_BONUSES;
+        const st = {};
+        list.forEach(b => { st[b.key] = 0; });
+        const total = () => list.reduce((acc, b) => acc + st[b.key] * b.pts, 0);
+        const line = b => `<div class="calc-line"><span>${esc(b.label)} <small class="muted">(${signed(b.pts)})</small></span>${UI.stepper(b.key, st[b.key], { min: 0, max: b.max })}</div>`;
+        const draw = (el, close) => {
+          const tot = total();
+          el.innerHTML = `<h2>🏴‍☠️ Bonus · ${esc(session.players[pi])}</h2>
+            <h3>Base & Édition révisée</h3>
+            ${BASE_BONUSES.map(line).join('')}
+            ${hasExp ? `<h3>Extension Légendaire</h3>${EXP_BONUSES.map(line).join('')}` : ''}
+            <div class="calc-total">Total bonus : <b class="${signCls(tot)}">${signed(tot)}</b></div>
+            <div class="actions">
+              <button class="btn secondary" data-close>Annuler</button>
+              <button class="btn" id="b-apply">Appliquer (${signed(tot)})</button>
+            </div>`;
+          bindForm(el, () => st, () => draw(el, close));
+          $('#b-apply', el).onclick = () => {
+            draft.bonus[pi] = total();
+            close(); refresh();
+          };
+        };
+        modal('', (el, close) => draw(el, close));
+      }
+    },
+    compute(s, d, idx) {
+      const n = idx + 1;
+      if ((d.phase || 'results') === 'bids') {
+        const bids = sum(d.bids);
+        return {
+          scores: null,
+          info: d.hideBids ? 'Mode paris masqués : passez aux plis quand tout le monde a parié.' : `Total des paris : ${bids} pour ${n} pli(s) ${bids > n ? '(manche disputée)' : bids < n ? '(manche calme)' : ''}`
+        };
+      }
+      const scores = s.players.map((_, i) => {
+        const bid = num(d.bids[i]), won = num(d.tricks[i]), bonus = num(d.bonus[i]);
+        if (s.options.rascal) {
+          const diff = Math.abs(bid - won);
+          if (diff === 0) return 10 * n + bonus;
+          if (diff === 1) return 5 * n;
+          return 0;
+        }
+        if (bid === 0) return won === 0 ? 10 * n + bonus : -10 * n;
+        return won === bid ? 20 * bid + bonus : -10 * Math.abs(won - bid);
+      });
+      const totalTricks = sum(d.tricks);
+      const res = { scores };
+      if (totalTricks > n) res.error = `Trop de plis : ${totalTricks} pour ${n} carte(s).`;
+      else if (totalTricks < n) res.warning = `${totalTricks} pli(s) sur ${n} – normal si le Kraken ou la Baleine Blanche a détruit un pli.`;
+      const bids = sum(d.bids);
+      res.info = `Total des paris : ${bids} pour ${n} pli(s) ${bids > n ? '(manche disputée)' : bids < n ? '(manche calme)' : ''}`;
+      return res;
+    },
+    isOver: s => s.rounds.length >= num(s.options.rounds || 10),
+    status: s => s.rounds.length >= num(s.options.rounds || 10)
+      ? '🏁 Toutes les manches sont jouées !'
+      : `Manche ${s.rounds.length + 1} / ${s.options.rounds || 10}`
+  });
+})();
+
+// ===== js\games\seasalt.js =====
+/* Sea Salt & Paper (+ Extra Salt / Extra Pepper) avec calculateur de cartes */
+(function () {
+  function calcHand(h) {
+    const duos = num(h.duos);
+    const shells = num(h.shells) >= 2 ? (num(h.shells) - 1) * 2 : 0;
+    const octo = num(h.octo) >= 2 ? (num(h.octo) - 1) * 3 : 0;
+    const peng = num(h.peng) > 0 ? num(h.peng) * 2 - 1 : 0;
+    const sailors = num(h.sailors) >= 2 ? 5 : 0;
+    const mult =
+      (h.lighthouse ? num(h.boats) : 0) +
+      (h.school ? num(h.fish) : 0) +
+      (h.colony ? num(h.peng) * 2 : 0) +
+      (h.captain ? num(h.sailors) * 3 : 0) +
+      (h.basket ? num(h.crabs) : 0) +
+      num(h.starfish) * 3;
+    const cols = [num(h.c1), num(h.c2), num(h.c3)].sort((a, b) => b - a);
+    const mermaids = num(h.mermaids);
+    let mermaidPts = 0;
+    for (let k = 0; k < Math.min(mermaids, 3); k++) mermaidPts += cols[k];
+    const extra = num(h.extra);
+    return {
+      pts: duos + shells + octo + peng + sailors + mult + mermaidPts + extra,
+      colorBonus: cols[0],
+      fourMermaids: mermaids >= 4
+    };
+  }
+
+  registerGame({
+    id: 'seasalt',
+    name: 'Sea Salt & Paper',
+    subtitle: 'Extra Salt & Extra Pepper',
+    icon: '🐚',
+    color: '#2f7f9e',
+    type: 'rounds',
+    dealerRole: 'Premier joueur',
+    min: 2, max: 4,
+    options: [
+      { key: 'target', label: 'Score à atteindre (0 = automatique : 40 / 35 / 30 pts selon 2 / 3 / 4 joueurs)', type: 'number', min: 0, default: 0 },
+      { key: 'pepper', label: 'Extension Extra Pepper (noter la carte Événement de chaque manche)', type: 'checkbox', default: false }
+    ],
+    rules: `<ul>
+      <li><b>Calculateur 🧮</b> : touchez le bouton 🧮 sur un joueur pour compter ses cartes (base + Extra Salt) et son bonus couleur automatiquement.</li>
+      <li><b>« Stop »</b> : chacun marque les points de ses cartes.</li>
+      <li><b>« Dernière chance »</b> : si l'annonceur a <u>au moins autant</u> de points que chaque adversaire, il marque ses cartes + son bonus couleur, les autres seulement leur bonus couleur. Sinon, il ne marque que son bonus couleur et les autres marquent leurs cartes.</li>
+      <li><b>4 sirènes</b> : victoire immédiate !</li>
+      <li>Fin de partie : 40 pts (2 j.), 35 pts (3 j.), 30 pts (4 j.).</li>
+      <li><b>Extra Pepper</b> : la carte Événement va au joueur ayant le plus haut (+) ou le plus bas (−) score de la manche.</li>
+    </ul>`,
+    target: s => num(s.options.target) || ({ 2: 40, 3: 35, 4: 30 }[s.players.length] || 30),
+    newDraft: s => ({ ender: null, mode: 'stop', pts: fill(s.players.length, null), color: fill(s.players.length, null), mermaids: null, event: '' }),
+    renderDraft(s, d) {
+      const last = d.mode === 'last';
+      return `
+        <label class="field"><span>Qui a terminé la manche ?</span>${UI.playerChips('ender', d.ender, s.players)}</label>
+        <label class="field"><span>Annonce</span>${UI.chips('mode', d.mode, [['stop', '✋ Stop'], ['last', '🎲 Dernière chance']])}</label>
+        ${s.options.pepper ? `<label class="field"><span>Carte Événement (Extra Pepper)</span><input type="text" data-path="event" value="${esc(d.event || '')}" placeholder="ex. Poulpes ×2"></label>` : ''}
+        ${s.players.map((p, i) => `
+          <div class="prow">
+            <div class="pname">
+              <span class="phead">${avatar(p, 'sm')} ${esc(p)}${d.ender === i ? ' 📣' : ''}</span>
+              <button type="button" class="chip" data-action="calcCards" data-p="${i}">🧮 Calculer</button>
+            </div>
+            <div class="fields">
+              <div class="f"><label>Points des cartes</label>${UI.number(`pts.${i}`, d.pts[i], { min: 0, placeholder: '0' })}</div>
+              ${last ? `<div class="f"><label>Bonus couleur</label>${UI.number(`color.${i}`, d.color[i], { min: 0, placeholder: '0' })}</div>` : ''}
+            </div>
+          </div>`).join('')}
+        <label class="field" style="margin-top:10px"><span>🧜 Quelqu'un a les 4 sirènes ?</span>${UI.playerChips('mermaids', d.mermaids, s.players, { toggle: 'null' })}</label>`;
+    },
+    actions: {
+      calcCards({ session, draft, dataset, refresh }) {
+        const pi = +dataset.p;
+        const h = {
+          duos: 0, shells: 0, octo: 0, peng: 0, sailors: 0,
+          lighthouse: false, boats: 0, school: false, fish: 0, colony: false, captain: false,
+          basket: false, crabs: 0, starfish: 0,
+          mermaids: 0, c1: 0, c2: 0, c3: 0, extra: 0
+        };
+        const draw = (el, close) => {
+          const r = calcHand(h);
+          el.innerHTML = `<h2>🧮 Cartes · ${esc(session.players[pi])}</h2>
+            <h3>Duos & Collections</h3>
+            ${UI.line('🤝 Duos posés (+1/duo)', 'duos', h.duos, { min: 0, max: 15 })}
+            ${UI.line('🐚 Coquillages (0/2/4/6/8/10)', 'shells', h.shells, { min: 0, max: 6 })}
+            ${UI.line('🐙 Poulpes (0/3/6/9/12)', 'octo', h.octo, { min: 0, max: 5 })}
+            ${UI.line('🐧 Pingouins (1/3/5)', 'peng', h.peng, { min: 0, max: 3 })}
+            ${UI.line('⚓ Marins (2 = +5 pts)', 'sailors', h.sailors, { min: 0, max: 2 })}
+
+            <h3>Multiplicateurs & Extra Salt</h3>
+            <label class="checkbox"><input type="checkbox" data-path="lighthouse" ${h.lighthouse ? 'checked' : ''}> 🗼 Phare (+1 / bateau)</label>
+            ${h.lighthouse ? UI.line('&nbsp;&nbsp;↳ Nombre de bateaux', 'boats', h.boats, { min: 0, max: 12 }) : ''}
+            <label class="checkbox"><input type="checkbox" data-path="school" ${h.school ? 'checked' : ''}> 🐟 Banc de poissons (+1 / poisson)</label>
+            ${h.school ? UI.line('&nbsp;&nbsp;↳ Nombre de poissons', 'fish', h.fish, { min: 0, max: 12 }) : ''}
+            <label class="checkbox"><input type="checkbox" data-path="colony" ${h.colony ? 'checked' : ''}> ❄️ Colonie (+2 / pingouin)</label>
+            <label class="checkbox"><input type="checkbox" data-path="captain" ${h.captain ? 'checked' : ''}> 🎖️ Capitaine (+3 / marin)</label>
+            <label class="checkbox"><input type="checkbox" data-path="basket" ${h.basket ? 'checked' : ''}> 🦀 Panier à crabes (+1 / crabe · Extra Salt)</label>
+            ${h.basket ? UI.line('&nbsp;&nbsp;↳ Nombre de crabes', 'crabs', h.crabs, { min: 0, max: 12 }) : ''}
+            ${UI.line('⭐ Étoiles de mer (+3/étoile · Extra Salt)', 'starfish', h.starfish, { min: 0, max: 3 })}
+
+            <h3>Sirènes & Couleurs</h3>
+            ${UI.line('🧜 Nombre de sirènes', 'mermaids', h.mermaids, { min: 0, max: 4 })}
+            ${UI.line('🎨 1re couleur (la + nombreuse)', 'c1', h.c1, { min: 0, max: 15 })}
+            ${h.mermaids >= 2 ? UI.line('🎨 2e couleur', 'c2', h.c2, { min: 0, max: 15 }) : ''}
+            ${h.mermaids >= 3 ? UI.line('🎨 3e couleur', 'c3', h.c3, { min: 0, max: 15 }) : ''}
+            ${UI.line('🌶️ Ajustement (Extra Pepper…)', 'extra', h.extra, { min: -20, max: 40 })}
+
+            <div class="calc-total">
+              ${r.fourMermaids ? '🧜 <b>4 sirènes : victoire immédiate !</b>' : `Cartes : <b>${r.pts} pts</b> · Bonus couleur : <b>+${r.colorBonus}</b>`}
+            </div>
+            <div class="actions">
+              <button class="btn secondary" data-close>Annuler</button>
+              <button class="btn" id="ss-apply">Appliquer</button>
+            </div>`;
+          bindForm(el, () => h, () => draw(el, close));
+          $('#ss-apply', el).onclick = () => {
+            if (r.fourMermaids) {
+              draft.mermaids = pi;
+            } else {
+              draft.pts[pi] = r.pts;
+              draft.color[pi] = r.colorBonus;
+            }
+            close(); refresh();
+          };
+        };
+        modal('', (el, close) => draw(el, close));
+      }
+    },
+    compute(s, d, idx) {
+      const n = s.players.length;
+      if (d.mermaids !== null && d.mermaids !== undefined) {
+        return { scores: zeros(n), label: `🧜 4 sirènes : ${s.players[d.mermaids]}`, extra: { mermaids: d.mermaids }, info: `${esc(s.players[d.mermaids])} remporte immédiatement la partie !` };
+      }
+      if (d.ender === null || d.ender === undefined) return { error: 'Indiquez qui a terminé la manche.' };
+      const pts = d.pts.map(num), col = d.color.map(num);
+      let scores, info = '';
+      if (d.mode === 'stop') {
+        scores = pts;
+      } else {
+        const e = d.ender;
+        const ok = pts.every((v, i) => i === e || v <= pts[e]);
+        scores = ok
+          ? pts.map((v, i) => i === e ? v + col[i] : col[i])
+          : pts.map((v, i) => i === e ? col[i] : v);
+        info = ok ? `✅ Pari réussi pour ${esc(s.players[e])} !` : `❌ Pari raté pour ${esc(s.players[e])}.`;
+      }
+      const label = `M${idx + 1} ${d.mode === 'stop' ? '✋' : '🎲'} ${s.players[d.ender]}${d.event ? ' · ' + d.event : ''}`;
+      return { scores, info, label };
+    },
+    forcedWinner(s) {
+      const r = s.rounds.find(r => r.extra && r.extra.mermaids !== undefined);
+      return r ? r.extra.mermaids : -1;
+    },
+    isOver(s) {
+      return this.forcedWinner(s) >= 0 || totalsOf(s).some(t => t >= this.target(s));
+    },
+    status(s) {
+      const fw = this.forcedWinner(s);
+      if (fw >= 0) return `🧜 ${esc(s.players[fw])} a réuni les 4 sirènes : victoire immédiate !`;
+      const t = this.target(s);
+      if (totalsOf(s).some(x => x >= t)) return `🏁 Objectif de ${t} points atteint !`;
+      return `🎯 Premier à ${t} points`;
+    }
+  });
+})();
+
+// ===== js\games\splendor.js =====
+/* Splendor – suivi des points de prestige en direct */
+registerGame({
+  id: 'splendor',
+  name: 'Splendor',
+  subtitle: 'Prestige · 15 points',
+  icon: '💎',
+  color: '#7b4b94',
+  type: 'counters',
+  min: 2, max: 4,
+  options: [
+    { key: 'target', label: 'Points de prestige pour déclencher la fin', type: 'number', min: 1, default: 15 }
+  ],
+  rules: `<ul>
+    <li>Ajoutez les points de prestige des cartes au fur et à mesure.</li>
+    <li>Chaque <b>noble</b> rapporte 3 points.</li>
+    <li>Dès qu'un joueur atteint 15 points, on termine le tour pour que tous aient joué le même nombre de fois.</li>
+    <li>Égalité : le joueur ayant acheté le <b>moins de cartes développement</b> l'emporte.</li>
+  </ul>`,
+  counters: () => [
+    { key: 'pts', label: '💎 Points des cartes', steps: [-1, 1, 2, 3, 4, 5], min: 0 },
+    { key: 'nobles', label: '👑 Nobles', hint: '3 pts chacun', steps: [-1, 1], min: 0, max: 5 },
+    { key: 'cards', label: '🃏 Cartes achetées', hint: 'départage', steps: [-1, 1], min: 0 }
+  ],
+  score: (s, i) => num(s.data.c?.[i]?.pts) + 3 * num(s.data.c?.[i]?.nobles),
+  tiebreak: (s, i) => num(s.data.c?.[i]?.cards),
+  isOver(s) { return s.players.some((_, i) => this.score(s, i) >= num(s.options.target || 15)); },
+  status(s) {
+    const t = num(s.options.target || 15);
+    return this.isOver(s)
+      ? `🏁 ${t} points atteints : terminez le tour en cours (le dernier joueur à gauche du premier joueur), puis terminez la partie.`
+      : `🎯 Premier à ${t} points de prestige`;
+  }
+});
+
+// ===== js\games\cascadia.js =====
+/* Cascadia – feuille de score, majorités auto, aide objectifs A/B/C/D & extension Landmarks */
+(function () {
+  const WILD = [['bear', '🐻 Ours'], ['elk', '🦌 Wapitis'], ['salmon', '🐟 Saumons'], ['hawk', '🦅 Buses'], ['fox', '🦊 Renards']];
+  const HAB = [['mountain', '⛰️ Montagnes'], ['forest', '🌲 Forêts'], ['prairie', '🌾 Prairies'], ['wetland', '🪷 Marais'], ['river', '🌊 Rivières']];
+
+  const GOALS = {
+    bear: {
+      A: 'Paires d\'ours isolées (2 ours adjacents, sans autre ours) : 1→4, 2→11, 3→19, 4+→27 pts.',
+      B: 'Groupes exacts de 3 ours isolés : 10 pts par groupe de 3.',
+      C: 'Groupes isolés de 1 (2 pts), 2 (5 pts) ou 3 ours (8 pts). +3 pts bonus si les 3 tailles sont présentes.',
+      D: 'Groupes isolés de 2 (5 pts), 3 (8 pts) ou 4 ours (13 pts).'
+    },
+    elk: {
+      A: 'Lignes droites de wapitis : 1→2, 2→5, 3→9, 4→13 pts.',
+      B: 'Formes précises : 1→2, paire→5, triangle (3)→9, losange (4)→13 pts.',
+      C: 'Groupes contigus (toute forme) : 1→2, 2→4, 3→7, 4→10, 5→14, 6→18, 7→23, 8+→28 pts.',
+      D: 'Anneaux autour d\'une tuile : 1→2, 2→5, 3→8, 4→12, 5→16, 6→21 pts.'
+    },
+    salmon: {
+      A: 'Banc (chaîne où chaque saumon touche au max 2 autres) : 1→2, 2→5, 3→8, 4→12, 5→16, 6→20, 7+→25 pts.',
+      B: 'Banc (max 2 voisins) : 1→2, 2→4, 3→9, 4→11, 5+→17 pts.',
+      C: 'Banc (max 2 voisins) : 3→10, 4→12, 5+→15 pts.',
+      D: 'Banc de 3+ saumons : 1 pt par saumon + 1 pt par animal adjacent au banc.'
+    },
+    hawk: {
+      A: 'Buses isolées (aucune buse adjacente) : 1→2, 2→5, 3→8, 4→11, 5→14, 6→18, 7→22, 8+→26 pts.',
+      B: 'Buses isolées avec ligne de vue vers une autre buse : 2→5, 3→9, 4→12, 5→16, 6→20, 7→24, 8+→28 pts.',
+      C: '3 pts par ligne de vue directe entre deux buses (même non isolées).',
+      D: 'Paires de buses en ligne de vue selon le nb d\'espèces différentes entre elles : 1→4, 2→7, 3→9 pts.'
+    },
+    fox: {
+      A: 'Pour chaque renard, nb d\'espèces différentes adjacentes (y compris renard) : 1→1, 2→2, 3→3, 4→4, 5→5 pts.',
+      B: 'Pour chaque renard, nb de paires d\'espèces adjacentes (hors renard) : 1 paire→3, 2→5, 3→7 pts.',
+      C: 'Pour chaque renard, nb d\'animaux d\'une même espèce adjacente (hors renard) : 1→1… jusqu\'à 6→6 pts.',
+      D: 'Par paire de renards adjacents, nb de paires d\'autres espèces adjacentes : 1→5, 2→7, 3→9, 4→11 pts.'
+    }
+  };
+
+  const val = (s, i, k) => num(s.data.sheet?.[i]?.[k]);
+
+  function habitatBonus(s, key) {
+    const n = s.players.length;
+    const sizes = s.players.map((_, i) => val(s, i, key));
+    if (n === 1) return sizes.map(v => (v >= 7 ? 2 : 0));
+    const max = Math.max(...sizes);
+    const bonus = zeros(n);
+    if (max <= 0) return bonus;
+    const firsts = sizes.map((v, i) => (v === max ? i : -1)).filter(i => i >= 0);
+    if (n === 2) {
+      firsts.forEach(i => { bonus[i] = firsts.length === 1 ? 2 : 1; });
+      return bonus;
+    }
+    if (firsts.length === 1) {
+      bonus[firsts[0]] = 3;
+      const rest = sizes.filter((v, i) => i !== firsts[0]);
+      const second = Math.max(...rest);
+      if (second > 0) {
+        const seconds = sizes.map((v, i) => (v === second && i !== firsts[0] ? i : -1)).filter(i => i >= 0);
+        if (seconds.length === 1) bonus[seconds[0]] = 1;
+      }
+    } else if (firsts.length === 2) firsts.forEach(i => { bonus[i] = 2; });
+    else firsts.forEach(i => { bonus[i] = 1; });
+    return bonus;
+  }
+
+  function breakdown(s) {
+    const n = s.players.length;
+    const bonuses = {};
+    HAB.forEach(([k]) => { bonuses[k] = habitatBonus(s, k); });
+    return s.players.map((_, i) => {
+      const wild = sum(WILD.map(([k]) => val(s, i, k)));
+      const hab = sum(HAB.map(([k]) => val(s, i, k) + bonuses[k][i]));
+      const landmarks = s.options.landmarks ? val(s, i, 'landmarks') : 0;
+      const nature = val(s, i, 'nature');
+      return { wild, hab, landmarks, nature, total: wild + hab + landmarks + nature, bonuses: HAB.map(([k]) => bonuses[k][i]) };
+    }).slice(0, n);
+  }
+
+  function openGoalsModal(s) {
+    s.data.goals ||= { bear: 'A', elk: 'A', salmon: 'A', hawk: 'A', fox: 'A' };
+    const draw = (el) => {
+      el.innerHTML = `<h2>📖 Objectifs de faune (A / B / C / D)</h2>
+        <p class="hint">Sélectionnez les cartes tirées pour cette partie.</p>
+        ${WILD.map(([k, l]) => `
+          <div class="prow">
+            <div class="pname"><span>${l}</span>${UI.chips(k, s.data.goals[k] || 'A', ['A', 'B', 'C', 'D'])}</div>
+            <p class="hint" style="margin:4px 0 0">${esc(GOALS[k][s.data.goals[k] || 'A'])}</p>
+          </div>`).join('')}
+        <div class="actions"><button class="btn" data-close>Fermer</button></div>`;
+      bindForm(el, () => s.data.goals, () => { Store.save(); draw(el); });
+    };
+    modal('', el => draw(el));
+  }
+
+  registerGame({
+    id: 'cascadia',
+    name: 'Cascadia',
+    subtitle: 'Faune, habitats & Landmarks',
+    icon: '🦊',
+    color: '#4a7c59',
+    type: 'sheet',
+    min: 1, max: 4,
+    options: [
+      { key: 'landmarks', label: 'Extension Landmarks (points des repères d\'habitat)', type: 'checkbox', default: false }
+    ],
+    rules: `<ul>
+      <li><b>Faune</b> : touchez « 📖 Objectifs A/B/C/D » pour afficher le rappel des cartes tirées.</li>
+      <li><b>Habitats</b> : saisissez la taille du plus grand corridor ; les majorités sont calculées automatiquement.</li>
+      <li>Majorités 3-4 j. : 1er +3, 2e +1. Égalité 1er à 2 : +2 chacun ; à 3+ : +1 chacun. Égalité 2e : 0.</li>
+      <li>À 2 j. : +2 (égalité +1 chacun). En solo : +2 si corridor ≥ 7.</li>
+      <li><b>Landmarks</b> (extension) : ajoutez les points des cartes Repères placées.</li>
+      <li><b>Jetons nature</b> : 1 pt chacun (départage les égalités).</li>
+    </ul>`,
+    score: (s, i) => breakdown(s)[i].total,
+    tiebreak: (s, i) => -val(s, i, 'nature'),
+    status: () => '',
+    renderBody(s, body, refreshTop) {
+      s.data.sheet ||= s.players.map(() => ({}));
+      const ro = !!s.finishedAt;
+      const cell = (i, k) => ro ? `<td>${fmt(val(s, i, k))}</td>`
+        : `<td>${UI.number(`sheet.${i}.${k}`, s.data.sheet[i][k], { min: 0, placeholder: '0' })}</td>`;
+      const line = (k, label) => `<tr><td>${label}</td>${s.players.map((_, i) => cell(i, k)).join('')}</tr>`;
+      const comp = (id, label, cls = 'computed') => `<tr class="${cls}"><td>${label}</td>${s.players.map((_, i) => `<td id="cx-${id}-${i}"></td>`).join('')}</tr>`;
+
+      body.innerHTML = `<section class="card">
+        <div class="row" style="margin-bottom:10px;align-items:center">
+          <h2 style="margin:0">Feuille de score</h2>
+          <button type="button" class="chip" style="flex:none" id="c-goals">📖 Objectifs A/B/C/D</button>
+        </div>
+        <div class="table-wrap"><table class="score">
+          <thead><tr><th></th>${s.players.map(p => `<th>${esc(p)}</th>`).join('')}</tr></thead>
+          <tbody>
+            ${WILD.map(([k, l]) => line(k, l)).join('')}
+            ${comp('wild', 'Total faune', 'subtotal')}
+            ${HAB.map(([k, l], h) => line(k, l + ' <small>corridor</small>') + comp('b' + h, '&nbsp;&nbsp;↳ bonus majorité')).join('')}
+            ${comp('hab', 'Total habitats', 'subtotal')}
+            ${s.options.landmarks ? line('landmarks', '🗿 Repères (Landmarks)') : ''}
+            ${line('nature', '🌰 Jetons nature')}
+          </tbody>
+          <tfoot><tr><td>Total</td>${s.players.map((_, i) => `<td id="cx-total-${i}"></td>`).join('')}</tr></tfoot>
+        </table></div>
+        <p class="hint">Les bonus de majorité se calculent tout seuls.</p>
+        ${ro ? '' : '<button class="btn block" id="cfinish">🏁 Terminer la partie</button>'}
+      </section>`;
+
+      $('#c-goals', body).onclick = () => openGoalsModal(s);
+
+      const update = () => {
+        const b = breakdown(s);
+        b.forEach((x, i) => {
+          $(`#cx-wild-${i}`, body).textContent = x.wild;
+          $(`#cx-hab-${i}`, body).textContent = x.hab;
+          $(`#cx-total-${i}`, body).textContent = x.total;
+          x.bonuses.forEach((v, h) => { const el = $(`#cx-b${h}-${i}`, body); el.textContent = v ? '+' + v : '–'; el.className = v ? 'pos' : ''; });
+        });
+      };
+      update();
+      if (!ro) {
+        bindForm(body, () => s.data, () => { Store.save(); update(); refreshTop(); });
+        $('#cfinish', body).onclick = () => finishGame(s);
+      }
+    }
+  });
+})();
+
+// ===== js\games\diceforge.js =====
+/* Dice Forge (+ Rebellion) – gloire, ressources & limites de coffres */
+registerGame({
+  id: 'diceforge',
+  name: 'Dice Forge',
+  subtitle: 'avec Rebellion',
+  icon: '🎲',
+  color: '#c0792b',
+  type: 'counters',
+  min: 2, max: 4,
+  options: [
+    { key: 'resources', label: 'Suivre aussi les ressources (or, soleil, lune) et coffres', type: 'checkbox', default: true },
+    { key: 'titans', label: 'Rebellion – module Titans (fragments ancestraux & loyauté)', type: 'checkbox', default: false },
+    { key: 'goddess', label: 'Rebellion – module Déesse / Labyrinthe (gloire du labyrinthe)', type: 'checkbox', default: false }
+  ],
+  rules: `<ul>
+    <li>Nombre de manches : <b>9</b> à 2 et 4 joueurs, <b>10</b> à 3 joueurs.</li>
+    <li>Réserves de base : <b>12 or</b>, <b>6 soleils</b>, <b>6 lunes</b>. Chaque <b>Coffre</b> augmente la limite de +4 or, +3 soleils et +3 lunes.</li>
+    <li>Le vainqueur est le joueur avec le plus de points de gloire.</li>
+    <li><b>Titans</b> : fragments ancestraux (joker) + bonus/malus de fin sur la piste de loyauté.</li>
+    <li><b>Labyrinthe</b> : saisissez la gloire gagnée dans le labyrinthe et les trésors.</li>
+  </ul>`,
+  maxRounds: s => (s.players.length === 3 ? 10 : 9),
+  globalCounters(s) { return [{ key: 'round', label: '🔄 Manche', steps: [-1, 1], min: 1, max: this.maxRounds(s), showMax: true }]; },
+  counters(s, i) {
+    const chests = num(s.data.c?.[i]?.chests);
+    const maxGold = 12 + chests * 4;
+    const maxSun = 6 + chests * 3;
+    const maxMoon = 6 + chests * 3;
+    const list = [{ key: 'glory', label: '🏆 Gloire', steps: [-5, -1, 1, 2, 3, 5, 10], min: 0 }];
+    if (s.options.resources) list.push(
+      { key: 'gold', label: '🪙 Or', steps: [-3, -1, 1, 2, 3], min: 0, max: maxGold, showMax: true },
+      { key: 'sun', label: '☀️ Soleil', steps: [-2, -1, 1, 2], min: 0, max: maxSun, showMax: true },
+      { key: 'moon', label: '🌙 Lune', steps: [-2, -1, 1, 2], min: 0, max: maxMoon, showMax: true },
+      { key: 'chests', label: '🧰 Coffres', hint: '+4 or, +3 ☀️, +3 🌙 chacun', steps: [-1, 1], min: 0, max: 4 }
+    );
+    if (s.options.titans) list.push(
+      { key: 'ancient', label: '🔷 Fragments ancestraux', steps: [-2, -1, 1, 2], min: 0 },
+      { key: 'loyalty', label: '⚖️ Loyauté (bonus/malus fin)', hint: 'ajouté à la gloire', steps: [-5, -1, 1, 5] }
+    );
+    if (s.options.goddess) list.push(
+      { key: 'maze', label: '🌀 Gloire labyrinthe', hint: 'ajoutée à la gloire', steps: [-1, 1, 2, 3, 5] }
+    );
+    return list;
+  },
+  score(s, i) {
+    const c = s.data.c?.[i] || {};
+    return num(c.glory) + (s.options.titans ? num(c.loyalty) : 0) + (s.options.goddess ? num(c.maze) : 0);
+  },
+  isOver(s) { return num(s.data.g?.round || 1) >= this.maxRounds(s); },
+  status(s) {
+    const r = num(s.data.g?.round || 1), m = this.maxRounds(s);
+    return r >= m ? `🏁 Dernière manche (${m}/${m}) ! Terminez-la puis la partie.` : `Manche ${r} / ${m}`;
+  }
+});
+
+// ===== js\games\barbu.js =====
+/* Le Barbu – 7 contrats par donneur + vraie gestion des contres */
+(function () {
+  const CONTRACTS = [
+    ['plis', '🚫 Pas de plis'],
+    ['coeurs', '♥️ Pas de cœurs'],
+    ['dames', '👸 Pas de dames'],
+    ['roi', '🧔 Pas de roi de cœur (Barbu)'],
+    ['derniers', '⏳ Pas les 2 derniers plis'],
+    ['salade', '🥗 Salade (tout)'],
+    ['reussite', '🃏 Réussite (domino)']
+  ];
+  const NAME = Object.fromEntries(CONTRACTS);
+  const o = s => s.options;
+  const nbTricks = s => (num(o(s).cards) === 32 ? 8 : 13);
+  const reussiteVals = s => String(o(s).reussite || '40,20,10,0').split(/[,; ]+/).map(num);
+  const dealerOf = (s, idx) => Math.floor(idx / 7) % s.players.length;
+
+  registerGame({
+    id: 'barbu',
+    name: 'Le Barbu',
+    subtitle: '7 contrats × 4 donneurs',
+    icon: '🧔',
+    color: '#8d2b3b',
+    type: 'rounds',
+    min: 4, max: 4,
+    allowedPlayers: [4],
+    playersHint: 'L\'ordre des joueurs = ordre des donneurs.',
+    options: [
+      { key: 'cards', label: 'Jeu de cartes', type: 'chips', choices: [[52, '52 cartes'], [32, '32 cartes']], default: 52 },
+      { key: 'vPli', label: 'Pas de plis : points par pli', type: 'number', default: -2 },
+      { key: 'vCoeur', label: 'Pas de cœurs : points par cœur', type: 'number', default: -2 },
+      { key: 'vDame', label: 'Pas de dames : points par dame', type: 'number', default: -6 },
+      { key: 'vRoi', label: 'Roi de cœur', type: 'number', default: -20 },
+      { key: 'vAvd', label: 'Avant-dernier pli', type: 'number', default: -10 },
+      { key: 'vDer', label: 'Dernier pli', type: 'number', default: -20 },
+      { key: 'reussite', label: 'Réussite : points du 1er, 2e, 3e, 4e', type: 'text', default: '40,20,10,0' }
+    ],
+    rules: `<ul>
+      <li>Chaque joueur est donneur pendant <b>7 donnes</b> et choisit à chaque fois un contrat différent.</li>
+      <li>Valeurs par défaut (modifiables) : pli −2, cœur −2, dame −6, roi de cœur −20, avant-dernier pli −10, dernier pli −20.</li>
+      <li><b>Salade</b> : tous les contrats négatifs à la fois.</li>
+      <li><b>Réussite</b> : points selon l'ordre d'arrivée (40, 20, 10, 0).</li>
+      <li><b>Contres</b> : quand A contre B (simple ou surcontre), A gagne la différence <code>score(A) − score(B)</code> en plus, et B perd autant (×2 si surcontre).</li>
+    </ul>`,
+    roundName: (s, i) => `Donne ${i + 1} · donneur ${s.players[dealerOf(s, i)]}`,
+    newDraft: s => {
+      const n = s.players.length;
+      return {
+        contract: null, plis: zeros(n), coeurs: zeros(n), dames: zeros(n),
+        roi: null, avd: null, der: null, rank: fill(n, null),
+        contres: {}, showContres: false, adj: fill(n, null), showAdj: false
+      };
+    },
+    usedBy(s, dealer, exceptIdx) {
+      return s.rounds.filter((r, k) => k !== exceptIdx && dealerOf(s, k) === dealer).map(r => r.draft.contract);
+    },
+    renderDraft(s, d, idx) {
+      const dealer = dealerOf(s, idx);
+      const used = this.usedBy(s, dealer, idx);
+      const c = d.contract;
+      const T = nbTricks(s);
+      const counter = (key, label, max) => `<h3>${label}</h3>${s.players.map((p, i) => `
+          <div class="prow"><div class="pname"><span class="phead">${avatar(p, 'sm')} ${esc(p)}</span>${UI.stepper(`${key}.${i}`, d[key][i], { min: 0, max })}</div></div>`).join('')}`;
+      const who = (key, label) => `<label class="field"><span>${label}</span>${UI.playerChips(key, d[key], s.players)}</label>`;
+      let html = `<p class="hint">Donneur : <b>${esc(s.players[dealer])}</b> · contrats restants : ${CONTRACTS.filter(([k]) => !used.includes(k)).length}/7</p>
+        <div class="chips" style="margin-bottom:10px">${CONTRACTS.map(([k, l]) => `<button type="button" class="chip${c === k ? ' active' : ''}" data-path="contract" data-set="${k}" ${used.includes(k) ? 'style="opacity:.45;text-decoration:line-through"' : ''}>${l}</button>`).join('')}</div>`;
+      if (c === 'plis' || c === 'salade') html += counter('plis', `Plis remportés (${T})`, T);
+      if (c === 'coeurs' || c === 'salade') html += counter('coeurs', `Cœurs ramassés (${T})`, T);
+      if (c === 'dames' || c === 'salade') html += counter('dames', 'Dames ramassées (4)', 4);
+      if (c === 'roi' || c === 'salade') html += who('roi', 'Qui a pris le roi de cœur ?');
+      if (c === 'derniers' || c === 'salade') html += who('avd', 'Qui a pris l\'avant-dernier pli ?') + who('der', 'Qui a pris le dernier pli ?');
+      if (c === 'reussite') html += `<h3>Classement</h3>${s.players.map((p, i) => `
+          <div class="prow"><div class="pname"><span class="phead">${avatar(p, 'sm')} ${esc(p)}</span>${UI.chips(`rank.${i}`, d.rank[i], [[1, '1er'], [2, '2e'], [3, '3e'], [4, '4e']])}</div></div>`).join('')}`;
+      if (c) {
+        const contres = d.contres || {};
+        const nbContres = Object.values(contres).filter(v => num(v) > 0).length;
+        html += `<label class="checkbox" style="margin-top:12px"><input type="checkbox" data-path="showContres" ${d.showContres ? 'checked' : ''}> ⚡ Contres${nbContres ? ` (${nbContres})` : ''}</label>`;
+        if (d.showContres) {
+          const pairs = [];
+          for (let i = 0; i < s.players.length; i++) {
+            for (let j = i + 1; j < s.players.length; j++) pairs.push([i, j]);
+          }
+          html += `<p class="hint">Touchez une paire pour basculer : Aucun → Contre (×1) → Surcontre (×2).</p>
+            <div class="chips" style="margin-bottom:8px">
+              ${pairs.map(([i, j]) => {
+                const k = `${i}-${j}`;
+                const v = num(contres[k]);
+                return `<button type="button" class="chip${v ? ' active' : ''}" data-action="cycleContre" data-k="${k}">${esc(s.players[i])} ↔ ${esc(s.players[j])}${v === 1 ? ' ⚡' : v === 2 ? ' 💥×2' : ''}</button>`;
+              }).join('')}
+              <button type="button" class="chip" data-action="contreGeneral">⚡ Général</button>
+              <button type="button" class="chip" data-action="clearContres">↺ Zéro</button>
+            </div>`;
+        }
+        html += `<label class="checkbox" style="margin-top:6px"><input type="checkbox" data-path="showAdj" ${d.showAdj ? 'checked' : ''}> Ajustements manuels</label>`;
+        if (d.showAdj) html += `<div class="fields" style="display:flex;gap:8px;flex-wrap:wrap">${s.players.map((p, i) => `<div class="f" style="display:flex;flex-direction:column"><label class="small muted">${esc(p)}</label>${UI.number(`adj.${i}`, d.adj[i], { placeholder: '0', style: 'width:80px' })}</div>`).join('')}</div>`;
+      }
+      return html;
+    },
+    actions: {
+      cycleContre({ draft, dataset, refresh }) {
+        draft.contres ||= {};
+        draft.contres[dataset.k] = (num(draft.contres[dataset.k]) + 1) % 3;
+        refresh();
+      },
+      contreGeneral({ session, draft, refresh }) {
+        draft.contres ||= {};
+        for (let i = 0; i < session.players.length; i++) {
+          for (let j = i + 1; j < session.players.length; j++) draft.contres[`${i}-${j}`] = 1;
+        }
+        refresh();
+      },
+      clearContres({ draft, refresh }) {
+        draft.contres = {};
+        refresh();
+      }
+    },
+    compute(s, d, idx) {
+      const n = s.players.length, T = nbTricks(s), c = d.contract;
+      if (!c) return { error: 'Choisissez le contrat.' };
+      const base = zeros(n);
+      const errs = [];
+      const add = (key, unit, total, label) => {
+        const t = sum(d[key]);
+        if (t !== total) errs.push(`${label} : ${t}/${total}`);
+        d[key].forEach((v, i) => { base[i] += num(v) * num(unit); });
+      };
+      if (c === 'plis' || c === 'salade') add('plis', o(s).vPli, T, 'Plis');
+      if (c === 'coeurs' || c === 'salade') add('coeurs', o(s).vCoeur, T, 'Cœurs');
+      if (c === 'dames' || c === 'salade') add('dames', o(s).vDame, 4, 'Dames');
+      if (c === 'roi' || c === 'salade') { if (d.roi === null) errs.push('roi de cœur non attribué'); else base[d.roi] += num(o(s).vRoi); }
+      if (c === 'derniers' || c === 'salade') {
+        if (d.avd === null || d.der === null) errs.push('derniers plis non attribués');
+        else { base[d.avd] += num(o(s).vAvd); base[d.der] += num(o(s).vDer); }
+      }
+      if (c === 'reussite') {
+        const vals = reussiteVals(s);
+        if (d.rank.some(r => r === null) || new Set(d.rank).size !== n) errs.push('classement incomplet');
+        else d.rank.forEach((r, i) => { base[i] += num(vals[r - 1]); });
+      }
+
+      // Application des contres (basés sur le score brut de la donne)
+      const sc = base.slice();
+      const contres = d.contres || {};
+      let activeContres = 0;
+      Object.entries(contres).forEach(([k, mult]) => {
+        const m = num(mult);
+        if (m <= 0) return;
+        const [i, j] = k.split('-').map(Number);
+        if (i >= 0 && j >= 0 && i < n && j < n) {
+          activeContres++;
+          const diff = (base[i] - base[j]) * m;
+          sc[i] += diff;
+          sc[j] -= diff;
+        }
+      });
+
+      if (d.showAdj) d.adj.forEach((v, i) => { sc[i] += num(v); });
+      const res = {
+        scores: sc,
+        label: `D${idx + 1} ${s.players[dealerOf(s, idx)]} · ${NAME[c]}${activeContres ? ' ⚡' : ''}`
+      };
+      if (activeContres) res.info = `${activeContres} contre(s) appliqué(s) sur les écarts de la donne.`;
+      if (errs.length) res.error = 'À compléter : ' + errs.join(' · ');
+      if (this.usedBy(s, dealerOf(s, idx), idx).includes(c)) res.warning = 'Ce donneur a déjà joué ce contrat.';
+      return res;
+    },
+    isOver: s => s.rounds.length >= 7 * s.players.length,
+    status(s) {
+      const k = s.rounds.length, total = 7 * s.players.length;
+      return k >= total ? '🏁 Les 28 donnes sont jouées !' : `Donne ${k + 1} / ${total} · donneur : ${esc(s.players[dealerOf(s, k)])}`;
+    }
+  });
+})();
+
+// ===== js\games\tarot.js =====
+/* Tarot – 3 à 5 joueurs (FFT, arrondi, maison, misère, chelem défense) */
+(function () {
+  const CONTRACTS = [['petite', 'Petite', 1], ['garde', 'Garde', 2], ['gsans', 'Garde sans', 4], ['gcontre', 'Garde contre', 6]];
+  const MULT = Object.fromEntries(CONTRACTS.map(c => [c[0], c[2]]));
+  const LABEL = Object.fromEntries(CONTRACTS.map(c => [c[0], c[1]]));
+  const NEEDED = [56, 51, 41, 36];
+
+  registerGame({
+    id: 'tarot',
+    name: 'Tarot',
+    subtitle: '3 à 5 joueurs · FFT / Maison',
+    icon: '🃏',
+    color: '#3a5a98',
+    type: 'rounds',
+    dealerRole: 'Donneur',
+    min: 3, max: 5,
+    options: [
+      { key: 'bareme', label: 'Barème', type: 'chips', choices: [['fft', 'FFT classique'], ['round', 'Arrondi à 10'], ['maison', 'Maison (base libre)']], default: 'fft' },
+      { key: 'base', label: 'Points de base du contrat (25 en FFT)', type: 'number', min: 1, default: 25 },
+      { key: 'misere', label: 'Autoriser la Misère (atout ou tête : +10 pts par adversaire)', type: 'checkbox', default: true }
+    ],
+    rules: `<ul>
+      <li>Points à faire : 56 (0 bout), 51 (1 bout), 41 (2 bouts), 36 (3 bouts).</li>
+      <li>Donne = (base 25 + écart) × multiplicateur ± petit au bout + poignée + chelem.</li>
+      <li>Multiplicateurs : Petite ×1, Garde ×2, Garde sans ×4, Garde contre ×6.</li>
+      <li>Petit au bout : 10 × multiplicateur au camp qui le réussit.</li>
+      <li>Poignée (10 / 13 / 15 atouts à 4 joueurs) : 20 / 30 / 40 pour le camp gagnant.</li>
+      <li>Chelem : Attaque (+400 annoncé, +200 non annoncé, −200 raté) ou Défense (−400 annoncé, −200 non annoncé, +200 raté).</li>
+      <li><b>Misère</b> (option) : le joueur sans atout ou sans tête reçoit +10 pts de chaque autre joueur.</li>
+    </ul>`,
+    newDraft: s => ({
+      taker: null, partner: null, contract: 'garde', bouts: 0, points: null,
+      petit: 'none', poignee: 0, chelem: 'none', misere: zeros(s.players.length)
+    }),
+    renderDraft(s, d) {
+      const n = s.players.length;
+      const mis = d.misere || zeros(n);
+      return `
+        <label class="field"><span>Preneur</span>${UI.playerChips('taker', d.taker, s.players)}</label>
+        ${n === 5 ? `<label class="field"><span>Partenaire (roi appelé)</span>${UI.playerChips('partner', d.partner, s.players)}<span class="hint">Choisir le preneur s'il s'est appelé lui-même.</span></label>` : ''}
+        <label class="field"><span>Contrat</span>${UI.chips('contract', d.contract, CONTRACTS.map(c => [c[0], c[1]]))}</label>
+        <label class="field"><span>Bouts de l'attaque</span>${UI.chips('bouts', d.bouts, [[0, '0 → 56'], [1, '1 → 51'], [2, '2 → 41'], [3, '3 → 36']])}</label>
+        <label class="field"><span>Points de l'attaque (sur 91)</span>${UI.number('points', d.points, { min: 0, max: 91, step: 0.5, placeholder: 'ex. 48' })}</label>
+        <label class="field"><span>Petit au bout</span>${UI.chips('petit', d.petit, [['none', 'Non'], ['att', 'Attaque'], ['def', 'Défense']])}</label>
+        <label class="field"><span>Poignée</span>${UI.chips('poignee', d.poignee, [[0, 'Aucune'], [20, 'Simple 20'], [30, 'Double 30'], [40, 'Triple 40']])}</label>
+        <label class="field"><span>Chelem</span>${UI.select('chelem', d.chelem, [
+          ['none', 'Aucun'],
+          ['ok', 'Attaque – annoncé réussi (+400)'],
+          ['free', 'Attaque – non annoncé (+200)'],
+          ['fail', 'Attaque – annoncé raté (−200)'],
+          ['def_ok', 'Défense – annoncé réussi (−400)'],
+          ['def_free', 'Défense – non annoncé (−200)'],
+          ['def_fail', 'Défense – annoncé raté (+200)']
+        ])}</label>
+        ${s.options.misere ? `
+          <label class="field"><span>Misère (+10 par joueur, cliquer pour 0/1/2)</span>
+            <div class="chips">${s.players.map((p, i) => `
+              <button type="button" class="chip${num(mis[i]) > 0 ? ' active' : ''}" data-action="cycleMisere" data-p="${i}">${esc(p)}${num(mis[i]) ? ` ×${mis[i]}` : ''}</button>`).join('')}
+            </div>
+          </label>` : ''}`;
+    },
+    actions: {
+      cycleMisere({ session, draft, dataset, refresh }) {
+        const pi = +dataset.p;
+        draft.misere ||= zeros(session.players.length);
+        draft.misere[pi] = (num(draft.misere[pi]) + 1) % 3;
+        refresh();
+      }
+    },
+    compute(s, d) {
+      const n = s.players.length;
+      if (d.taker === null || d.taker === undefined) return { error: 'Choisissez le preneur.' };
+      if (n === 5 && (d.partner === null || d.partner === undefined)) return { error: 'Choisissez le partenaire.' };
+      if (d.points === null || d.points === undefined || d.points === '') return { error: 'Saisissez les points de l\'attaque.' };
+      const pts = num(d.points);
+      if (pts < 0 || pts > 91) return { error: 'Les points doivent être entre 0 et 91.' };
+      const mult = MULT[d.contract];
+      const diff = pts - NEEDED[d.bouts];
+      const win = diff >= 0;
+      const basePts = s.options.bareme === 'maison' ? num(s.options.base || 25) : 25;
+      const useRound = s.options.bareme === 'round' || s.options.round;
+      let base = basePts + Math.abs(diff);
+      if (useRound) base = Math.round(base / 10) * 10;
+      else base = Math.round(base);
+
+      let att = (win ? 1 : -1) * base * mult;
+      if (d.petit === 'att') att += 10 * mult;
+      if (d.petit === 'def') att -= 10 * mult;
+      att += (win ? 1 : -1) * num(d.poignee);
+      if (d.chelem === 'ok') att += 400;
+      if (d.chelem === 'free') att += 200;
+      if (d.chelem === 'fail') att -= 200;
+      if (d.chelem === 'def_ok') att -= 400;
+      if (d.chelem === 'def_free') att -= 200;
+      if (d.chelem === 'def_fail') att += 200;
+
+      const sc = fill(n, -att);
+      const alone = n === 5 && d.partner === d.taker;
+      if (n === 3) sc[d.taker] = 2 * att;
+      else if (n === 4) sc[d.taker] = 3 * att;
+      else if (alone) sc[d.taker] = 4 * att;
+      else { sc[d.taker] = 2 * att; sc[d.partner] = att; }
+
+      // Misère : +10 par adversaire pour chaque misère déclarée
+      if (s.options.misere && Array.isArray(d.misere)) {
+        d.misere.forEach((m, i) => {
+          const cnt = num(m);
+          if (cnt > 0) {
+            for (let j = 0; j < n; j++) {
+              if (j === i) sc[j] += 10 * cnt * (n - 1);
+              else sc[j] -= 10 * cnt;
+            }
+          }
+        });
+      }
+
+      return {
+        scores: sc,
+        info: `${win ? '✅ Réussi' : '❌ Chuté'} de ${Math.abs(diff)} (${pts} / ${NEEDED[d.bouts]}) · ${LABEL[d.contract]} ×${mult}`,
+        label: `${s.players[d.taker]} · ${LABEL[d.contract]} ${win ? '✅' : '❌'}`
+      };
+    }
+  });
+})();
+
+// ===== js\games\belote.js =====
+/* Belote classique & Belote coinchée – 2 joueurs ou 2 équipes de 2 */
+(function () {
+  const BIDS = [
+    [80, '80'], [90, '90'], [100, '100'], [110, '110'], [120, '120'],
+    [130, '130'], [140, '140'], [150, '150'], [160, '160'],
+    [250, 'Capot 250'], [500, 'Générale 500']
+  ];
+
+  registerGame({
+    id: 'belote',
+    name: 'La Belote',
+    subtitle: 'Classique ou Coinchée',
+    icon: '♠️',
+    color: '#1d6b52',
+    type: 'rounds',
+    dealerRole: 'Donneur',
+    min: 2, max: 4,
+    allowedPlayers: [2, 4],
+    playersHint: 'À 4 joueurs : équipes 1 & 3 contre 2 & 4 (ordre autour de la table).',
+    options: [
+      { key: 'mode', label: 'Variante', type: 'chips', choices: [['classique', 'Classique'], ['coinche', 'Coinchée']], default: 'classique' },
+      { key: 'target', label: 'Partie en', type: 'chips', choices: [[501, '501'], [1000, '1000'], [1001, '1001'], [2000, '2000'], [3000, '3000']], default: 1000 },
+      { key: 'coinchePts', label: 'Coinchée : ajouter les points faits au contrat (sinon contrat seul)', type: 'checkbox', default: true },
+      { key: 'round', label: 'Arrondir les scores à la dizaine', type: 'checkbox', default: false }
+    ],
+    rules: `<ul>
+      <li><b>Classique</b> : 162 pts par donne (capot 252). Le preneur doit faire plus que la défense sinon il est dedans. Litige reporté sur la donne suivante.</li>
+      <li><b>Coinchée</b> : le preneur annonce un contrat (80 à 160, Capot 250, Générale 500). S'il atteint son contrat (+ annonces/belote), il marque son contrat (+ points faits selon l'option). Sinon la défense marque 160 + le contrat.</li>
+      <li><b>Coinche ×2 · Surcoinche ×4</b> : multiplie les points de la donne (sauf la belote-rebelote qui reste toujours à +20 pour l'équipe qui l'a).</li>
+      <li>Annonces : tierce 20, cinquante 50, cent 100, carré 9 = 150, carré valets = 200, autres carrés = 100.</li>
+    </ul>`,
+    columns: s => s.players.length === 4 ? [`${s.players[0]} & ${s.players[2]}`, `${s.players[1]} & ${s.players[3]}`] : s.players,
+    newDraft: () => ({ taker: null, bid: 80, coinche: 1, pts: null, ann: [0, 0], belote: null, capot: null }),
+    renderDraft(s, d) {
+      const cols = columnsOf(s);
+      const isCoinche = s.options.mode === 'coinche';
+      const annBtns = i => `<div class="row" style="flex-wrap:wrap;gap:6px">
+          <b style="flex:none;min-width:48px">${d.ann[i]}</b>
+          ${[20, 50, 100, 150, 200].map(v => `<button type="button" class="chip" style="flex:none" data-path="ann.${i}" data-step="${v}">+${v}</button>`).join('')}
+          <button type="button" class="chip" style="flex:none" data-path="ann.${i}" data-set="0">↺</button></div>`;
+      return `
+        <label class="field"><span>Qui a pris ?</span>${UI.chips('taker', d.taker, cols.map((c, i) => [i, esc(c)]))}</label>
+        ${isCoinche ? `
+          <label class="field"><span>Contrat annoncé</span>${UI.chips('bid', d.bid, BIDS)}</label>
+          <label class="field"><span>Coinche</span>${UI.chips('coinche', d.coinche, [[1, 'Non'], [2, '🔥 Coinché ×2'], [4, '💥 Surcoinché ×4']])}</label>
+        ` : ''}
+        <label class="field"><span>Capot réalisé ?</span>${UI.chips('capot', d.capot, cols.map((c, i) => [i, esc(c)]), { toggle: 'null' })}</label>
+        ${d.capot === null ? `<label class="field"><span>Points faits par le preneur (cartes + 10 de der, sur 162)</span>${UI.number('pts', d.pts, { min: 0, max: 162, placeholder: 'ex. 92' })}</label>` : ''}
+        <label class="field"><span>Belote-rebelote (+20)</span>${UI.chips('belote', d.belote, cols.map((c, i) => [i, esc(c)]), { toggle: 'null' })}</label>
+        ${cols.map((c, i) => `<label class="field"><span>Annonces · ${esc(c)}</span>${annBtns(i)}</label>`).join('')}`;
+    },
+    compute(s, d, idx) {
+      const cols = columnsOf(s);
+      if (d.taker === null || d.taker === undefined) return { error: 'Indiquez qui a pris.' };
+      const t = d.taker, df = 1 - t;
+      const card = [0, 0];
+      if (d.capot !== null && d.capot !== undefined) card[d.capot] = 252;
+      else {
+        if (d.pts === null || d.pts === undefined || d.pts === '') return { error: 'Saisissez les points du preneur.' };
+        const p = num(d.pts);
+        if (p < 0 || p > 162) return { error: 'Les points doivent être entre 0 et 162.' };
+        card[t] = p; card[df] = 162 - p;
+      }
+      const bel = [0, 0];
+      if (d.belote !== null && d.belote !== undefined) bel[d.belote] = 20;
+      const ann = d.ann.map(num);
+
+      /* ---- Mode Coinchée ---- */
+      if (s.options.mode === 'coinche') {
+        const bid = num(d.bid || 80);
+        const mult = num(d.coinche || 1);
+        const realized = card[t] + ann[t] + bel[t];
+        const ok = bid >= 250 ? (d.capot === t) : (realized >= bid && card[t] + ann[t] + bel[t] > card[df] + ann[df] + bel[df]);
+        const addPts = s.options.coinchePts !== false;
+        let sc = [0, 0], info = '';
+        if (ok) {
+          if (mult > 1) {
+            sc[t] = (bid + (addPts ? 160 : 0) + ann[0] + ann[1]) * mult + bel[t];
+            sc[df] = bel[df];
+          } else {
+            sc[t] = bid + (addPts ? card[t] : 0) + ann[t] + bel[t];
+            sc[df] = (addPts && d.capot !== t ? card[df] : 0) + ann[df] + bel[df];
+          }
+          info = `✅ Contrat de ${bid} réussi${mult > 1 ? ` (×${mult})` : ''} !`;
+        } else {
+          sc[df] = (160 + bid + ann[0] + ann[1]) * mult + bel[df];
+          sc[t] = bel[t];
+          info = `❌ Chute sur ${bid}${mult > 1 ? ` (×${mult})` : ''} !`;
+        }
+        if (s.options.round) sc = sc.map(v => Math.round(v / 10) * 10);
+        const ctag = mult === 2 ? ' ×2' : mult === 4 ? ' ×4' : '';
+        return { scores: sc, info, label: `D${idx + 1} · ${cols[t].split(' & ')[0]} ${bid}${ctag}` };
+      }
+
+      /* ---- Mode Classique ---- */
+      const tot = [0, 1].map(i => card[i] + ann[i] + bel[i]);
+      const reserve = idx > 0 ? num(s.rounds[idx - 1]?.extra?.litige) : 0;
+      let sc, info, extra = null, winner;
+      if (tot[t] > tot[df]) {
+        sc = tot.slice(); winner = t;
+        info = `✅ ${esc(cols[t])} fait son contrat (${tot[t]} contre ${tot[df]}).`;
+      } else if (tot[t] === tot[df]) {
+        sc = [0, 0]; sc[df] = tot[df]; sc[t] = bel[t]; winner = df;
+        extra = { litige: card[t] + ann[t] + reserve };
+        info = `⚖️ Litige : ${card[t] + ann[t] + reserve} points mis en réserve pour la donne suivante.`;
+      } else {
+        sc = [0, 0];
+        sc[df] = (d.capot === df ? 252 : 162) + ann[0] + ann[1] + bel[df];
+        sc[t] = bel[t]; winner = df;
+        info = `❌ ${esc(cols[t])} est dedans (${tot[t]} contre ${tot[df]}).`;
+      }
+      if (reserve && !extra) { sc[winner] += reserve; info += ` +${reserve} pts de litige récupérés.`; }
+      if (s.options.round) sc = sc.map(v => Math.round(v / 10) * 10);
+      return { scores: sc, info, extra, label: `D${idx + 1} · ${cols[t].split(' & ')[0]}${d.capot !== null ? ' · capot' : ''}` };
+    },
+    isOver: s => totalsOf(s).some(t => t >= num(s.options.target || 1000)),
+    status: s => totalsOf(s).some(t => t >= num(s.options.target || 1000))
+      ? `🏁 ${s.options.target || 1000} points atteints !`
+      : `🎯 ${s.options.mode === 'coinche' ? 'Coinchée' : 'Belote'} en ${s.options.target || 1000} points`
+  });
+})();
+
+// ===== js\games\libre.js =====
+/* Jeu libre – pour tous les autres jeux */
+registerGame({
+  id: 'libre',
+  name: 'Autre jeu',
+  subtitle: 'Score libre par manche',
+  icon: '✏️',
+  color: '#5c677d',
+  type: 'rounds',
+  min: 1, max: 10,
+  options: [
+    { key: 'title', label: 'Nom du jeu', type: 'text', default: '' },
+    { key: 'low', label: 'Le score le plus bas gagne', type: 'checkbox', default: false },
+    { key: 'target', label: 'Score de fin de partie (0 = aucun)', type: 'number', min: 0, default: 0 }
+  ],
+  lowWins: s => !!s.options.low,
+  newDraft: s => ({ pts: fill(s.players.length, null) }),
+  renderDraft(s, d) {
+    return `${s.options.title ? `<p class="hint">${esc(s.options.title)}</p>` : ''}${s.players.map((p, i) => `
+      <div class="prow"><div class="pname"><span>${esc(p)}</span>${UI.number(`pts.${i}`, d.pts[i], { placeholder: '0', style: 'width:110px' })}</div></div>`).join('')}`;
+  },
+  compute: (s, d) => ({ scores: d.pts.map(num) }),
+  isOver: s => num(s.options.target) > 0 && totalsOf(s).some(t => t >= num(s.options.target)),
+  status: s => s.options.title ? `🎲 ${esc(s.options.title)}${num(s.options.target) ? ` · fin à ${s.options.target} pts` : ''}` : ''
+});
+
+// ===== js\app.js =====
+/* ==========================================================
+   Scoring Jeux – application (écrans & navigation)
+   ========================================================== */
+
+const app = $('#app');
+let setupState = null;
+
+function go(hash) { location.hash = hash; }
+function setGameColor(color) { document.documentElement.style.setProperty('--game', color || '#1f2a44'); }
+function fmtDate(t) { return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+
+function route() {
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  $('#modal-root').innerHTML = '';
+  window.scrollTo(0, 0);
+  if (parts[0] === 'new' && GAMES[parts[1]]) { Wake.set(false); return renderSetup(parts[1]); }
+  if (parts[0] === 'play' && Store.session(parts[1])) { Wake.set(true); return renderPlay(Store.session(parts[1])); }
+  if (parts[0] === 'history') { Wake.set(false); return renderHistory(); }
+  if (parts[0] === 'stats') { Wake.set(false); return renderStats(); }
+  Wake.set(false);
+  renderHome();
+}
+
+/* ======================= ACCUEIL ======================= */
+function sessionItem(s) {
+  const def = GAMES[s.gameId];
+  if (!def) return '';
+  const rk = rankingOf(s);
+  const lead = rk[0];
+  const sub = s.finishedAt
+    ? `🏆 ${esc(lead.name)} (${fmt(lead.total)}) · ${fmtDate(s.finishedAt)}`
+    : `${s.players.map(esc).join(', ')} · ${fmtDate(s.createdAt)}`;
+  return `<div class="session-item" data-open="${s.id}">
+    <div class="emoji" style="background:${def.color}">${def.icon}</div>
+    <div class="info"><b>${esc(def.name)}${s.finishedAt ? '' : ' <span class="badge">en cours</span>'}</b><span>${sub}</span></div>
+    <div class="chev">›</div></div>`;
+}
+
+function renderHome() {
+  setGameColor('#1f2a44');
+  const ongoing = Store.data.sessions.filter(s => !s.finishedAt && GAMES[s.gameId]);
+  const done = Store.data.sessions.filter(s => s.finishedAt && GAMES[s.gameId]);
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  app.innerHTML = `
+    <div class="hero">
+      <div class="hero-bar">
+        <button class="icon-btn" id="quick-theme" title="Mode clair / sombre">${isDark ? '☀️' : '🌙'}</button>
+        <button class="icon-btn" id="open-settings" title="Réglages">⚙️</button>
+      </div>
+      <h1>🎲 Scoring Jeux</h1>
+      <p>Le carnet de scores de vos soirées jeux</p>
+    </div>
+    ${ongoing.length ? `<div class="section-title">Parties en cours</div>${ongoing.map(sessionItem).join('')}` : ''}
+    <div class="section-title">Nouvelle partie</div>
+    <div class="game-grid">
+      ${GAME_ORDER.map(id => { const g = GAMES[id]; return `
+        <button class="game-tile" style="background:${g.color}" data-new="${id}">
+          <div class="emoji">${g.icon}</div>
+          <div><b>${esc(g.name)}</b><span>${esc(g.subtitle || '')}</span></div>
+        </button>`; }).join('')}
+    </div>
+    ${done.length ? `
+      <div class="section-title">Dernières parties</div>
+      ${done.slice(0, 4).map(sessionItem).join('')}
+      <div class="actions" style="margin-top:8px">
+        <button class="btn secondary" data-go="#/stats">📊 Stats & Records</button>
+        <button class="btn secondary" data-go="#/history">📜 Historique (${done.length})</button>
+      </div>` : ''}
+    <div class="section-title">Outils</div>
+    <div class="card">
+      <div class="actions" style="margin-top:0">
+        <button class="btn secondary" id="manage-players">👥 Joueurs</button>
+        <button class="btn secondary" id="backup">💾 Sauvegarde</button>
+      </div>
+    </div>`;
+  bindNav();
+  $('#manage-players').onclick = managePlayers;
+  $('#backup').onclick = backupModal;
+  $('#open-settings').onclick = settingsModal;
+  $('#quick-theme').onclick = () => {
+    Store.data.settings.theme = isDark ? 'light' : 'dark';
+    Store.save(); applySettings(); renderHome();
+  };
+}
+
+function bindNav() {
+  $$('[data-new]', app).forEach(b => b.onclick = () => go('#/new/' + b.dataset.new));
+  $$('[data-open]', app).forEach(b => b.onclick = () => go('#/play/' + b.dataset.open));
+  $$('[data-go]', app).forEach(b => b.onclick = () => go(b.dataset.go));
+}
+
+function settingsModal() {
+  const draw = (el, close) => {
+    const st = Store.data.settings;
+    el.innerHTML = `<h2>⚙️ Réglages</h2>
+      <label class="field"><span>Thème</span>${UI.chips('theme', st.theme, [['auto', 'Auto'], ['light', '☀️ Clair'], ['dark', '🌙 Sombre']])}</label>
+      <label class="field"><span>Taille du texte (smartphone)</span>${UI.chips('size', st.size, [['normal', 'Normale'], ['large', 'Grande (A+)']])}</label>
+      <label class="checkbox"><input type="checkbox" data-path="wake" ${st.wake ? 'checked' : ''}> 💡 Garder l'écran allumé en partie</label>
+      <label class="checkbox"><input type="checkbox" data-path="sound" ${st.sound ? 'checked' : ''}> 🔊 Son & confettis à la victoire</label>
+      <div class="actions"><button class="btn" data-close>Fermer</button></div>`;
+    bindForm(el, () => Store.data.settings, () => {
+      Store.save(); applySettings();
+      if (Wake.active) Wake.set(true);
+      draw(el, close);
+    });
+  };
+  modal('', (el, close) => draw(el, close));
+}
+
+function editPlayerModal(name, onDone) {
+  const draw = (el, close) => {
+    const prof = profileOf(name);
+    el.innerHTML = `<h2>${avatar(name, 'lg')} ${esc(name)}</h2>
+      <label class="field"><span>Couleur</span>
+        <div class="color-grid">${PALETTE.map(c => `<button type="button" class="color-dot${prof.color === c ? ' active' : ''}" style="background:${c}" data-col="${c}"></button>`).join('')}</div>
+      </label>
+      <label class="field"><span>Avatar</span>
+        <div class="chips">${[['', 'Initiale'], ...AVATARS.map(e => [e, e])].map(([v, l]) => `<button type="button" class="chip${prof.emoji === v ? ' active' : ''}" data-emo="${esc(v)}">${l}</button>`).join('')}</div>
+      </label>
+      <div class="actions"><button class="btn" id="p-ok">OK</button></div>`;
+    $$('[data-col]', el).forEach(b => b.onclick = () => {
+      Store.data.profiles[name] = { ...profileOf(name), color: b.dataset.col };
+      Store.save(); draw(el, close);
+    });
+    $$('[data-emo]', el).forEach(b => b.onclick = () => {
+      Store.data.profiles[name] = { ...profileOf(name), emoji: b.dataset.emo };
+      Store.save(); draw(el, close);
+    });
+    $('#p-ok', el).onclick = () => { close(); if (onDone) onDone(); };
+  };
+  modal('', (el, close) => draw(el, close));
+}
+
+function managePlayers() {
+  const draw = (el) => {
+    el.innerHTML = `<h2>👥 Joueurs enregistrés</h2>
+      ${Store.data.players.length ? '<p class="hint">Touchez un joueur pour choisir sa couleur et son avatar.</p>' : '<p class="muted">Aucun joueur pour l\'instant : ils sont ajoutés automatiquement quand vous lancez une partie.</p>'}
+      <ul class="selected-players">${Store.data.players.map((p, i) => `
+        <li>${avatar(p)}<b style="cursor:pointer" data-editp="${esc(p)}">${esc(p)}</b>
+          <button data-editp="${esc(p)}" title="Avatar & couleur">🎨</button>
+          <button data-del="${i}" title="Oublier">🗑️</button></li>`).join('')}</ul>
+      <button class="btn block" data-close>Fermer</button>`;
+    $$('[data-editp]', el).forEach(b => b.onclick = () => editPlayerModal(b.dataset.editp, () => managePlayers()));
+    $$('[data-del]', el).forEach(b => b.onclick = () => { Store.data.players.splice(+b.dataset.del, 1); Store.save(); draw(el); });
+  };
+  modal('', (el) => draw(el));
+}
+
+function backupModal() {
+  modal(`<h2>💾 Sauvegarde</h2>
+    <p class="hint">Les données sont enregistrées sur cet appareil (navigateur). Exportez-les pour les conserver ou les transférer sur un autre appareil.</p>
+    <div class="actions"><button class="btn" id="exp">Exporter</button><button class="btn secondary" id="imp">Importer</button></div>
+    <input type="file" id="file" accept="application/json" hidden>
+    <div class="actions"><button class="btn secondary" data-close>Fermer</button></div>`, (el, close) => {
+    $('#exp', el).onclick = () => {
+      const blob = new Blob([JSON.stringify(Store.data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `scoring-jeux-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    };
+    $('#imp', el).onclick = () => $('#file', el).click();
+    $('#file', el).onchange = async e => {
+      try {
+        const d = JSON.parse(await e.target.files[0].text());
+        if (!Array.isArray(d.sessions)) throw new Error();
+        Store.data = { players: [], sessions: [], profiles: {}, settings: Store.data.settings, ...d };
+        Store.save(); applySettings(); close(); toast('Données importées ✔'); route();
+      } catch (err) { toast('Fichier invalide'); }
+    };
+  });
+}
+
+/* ======================= HISTORIQUE ======================= */
+function renderHistory() {
+  setGameColor('#1f2a44');
+  const done = Store.data.sessions.filter(s => s.finishedAt && GAMES[s.gameId]);
+  app.innerHTML = `
+    <div class="topbar"><button class="icon-btn" data-go="#/">←</button><h1>Historique</h1>
+      <button class="icon-btn" data-go="#/stats" title="Statistiques">📊</button></div>
+    ${done.length ? done.map(sessionItem).join('') : '<p class="empty">Aucune partie terminée.</p>'}`;
+  bindNav();
+}
+
+/* ======================= STATS & RECORDS ======================= */
+function renderStats() {
+  setGameColor('#1f2a44');
+  const { players, records, totalGames } = computeStatsAndRecords();
+  const recList = GAME_ORDER.map(id => records[id]).filter(Boolean);
+
+  app.innerHTML = `
+    <div class="topbar"><button class="icon-btn" data-go="#/">←</button><h1>📊 Stats & Records</h1>
+      <button class="icon-btn" data-go="#/history" title="Historique">📜</button></div>
+    ${!totalGames ? '<p class="empty">Terminez au moins une partie pour voir les statistiques et les records.</p>' : `
+      <div class="card">
+        <h2>🏆 Records par jeu</h2>
+        <div class="records-list">
+          ${recList.map(r => {
+            const g = GAMES[r.gameId];
+            return `<div class="rec-row" data-open="${r.sessionId}">
+              <span class="rec-ico" style="background:${g.color}">${g.icon}</span>
+              <div class="rec-mid"><b>${esc(g.name)}</b><span>${esc(r.name)} · ${fmtDate(r.date)}</span></div>
+              <b class="rec-val">${fmt(r.total)}</b>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="section-title">Statistiques par joueur (${totalGames} partie${totalGames > 1 ? 's' : ''})</div>
+      ${players.map(p => {
+        const gEntries = Object.entries(p.games).sort((a, b) => b[1].played - a[1].played);
+        return `<div class="card stat-card" style="border-left:5px solid ${colorOf(p.name)}">
+          <div class="stat-head">
+            <div class="stat-who">${avatar(p.name, 'lg')}<div><b>${esc(p.name)}</b><span>${p.wins} victoire${p.wins > 1 ? 's' : ''} / ${p.played} partie${p.played > 1 ? 's' : ''} (${p.winRate} %)</span></div></div>
+          </div>
+          ${p.nemesis ? `<p class="hint" style="margin:6px 0 8px">😈 Meilleur ennemi : <b>${esc(p.nemesis.name)}</b> (battu ${p.nemesis.count} fois)</p>` : ''}
+          <div class="stat-games">
+            ${gEntries.map(([gid, g]) => {
+              const def = GAMES[gid];
+              const avg = Math.round((g.sum / g.played) * 10) / 10;
+              return `<div class="stat-g">
+                <span>${def.icon} ${esc(def.name)}</span>
+                <small>${g.wins}V/${g.played}P · moy. ${fmt(avg)} · rec. <b>${fmt(g.best)}</b></small>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    `}`;
+  bindNav();
+}
+
+/* ======================= CONFIGURATION ======================= */
+function renderSetup(gameId) {
+  const def = GAMES[gameId];
+  setGameColor(def.color);
+  if (!setupState || setupState.gameId !== gameId) {
+    const options = {};
+    (def.options || []).forEach(o => { options[o.key] = o.default; });
+    const last = Store.data.sessions.find(s => s.gameId === gameId);
+    setupState = { gameId, players: last ? last.players.slice(0, def.max) : [], options: last ? { ...options, ...last.options } : options };
+  }
+  const st = setupState;
+
+  const draw = () => {
+    const known = Store.data.players.filter(p => !st.players.includes(p));
+    const n = st.players.length;
+    const playersOk = n >= def.min && n <= def.max && (!def.allowedPlayers || def.allowedPlayers.includes(n));
+    app.innerHTML = `
+      <div class="topbar"><button class="icon-btn" data-go="#/">←</button><h1>${def.icon} ${esc(def.name)}</h1>
+        ${def.rules ? '<button class="icon-btn" id="rules">?</button>' : ''}</div>
+      <div class="card">
+        <h2>Joueurs <span class="muted small">(${def.allowedPlayers ? def.allowedPlayers.join(' ou ') : def.min + ' à ' + def.max})</span></h2>
+        ${def.playersHint ? `<p class="hint">${def.playersHint}</p>` : ''}
+        <ul class="selected-players">${st.players.map((p, i) => `
+          <li><span class="n">${i + 1}</span>${avatar(p)}<b>${esc(p)}</b>
+            <button data-av="${esc(p)}" title="Couleur / avatar">🎨</button>
+            ${i > 0 ? `<button data-up="${i}" title="Monter">↑</button>` : ''}
+            <button data-rm="${i}" title="Retirer">✕</button></li>`).join('')}</ul>
+        ${known.length ? `<div class="chips" style="margin-bottom:10px">${known.map(p => `<button class="chip add" data-addp="${esc(p)}">+ ${esc(p)}</button>`).join('')}</div>` : ''}
+        <form id="addf" class="row"><input type="text" id="newp" placeholder="Nouveau joueur…" autocomplete="off" maxlength="20"><button class="btn" style="flex:none">Ajouter</button></form>
+      </div>
+      ${(def.options || []).length ? `<div class="card" id="opts"><h2>Options</h2>${def.options.map(o => optionField(o, st.options[o.key])).join('')}</div>` : ''}
+      <button class="btn block" id="start" ${playersOk ? '' : 'disabled'}>C'est parti !</button>`;
+
+    $('[data-go]', app).onclick = () => go('#/');
+    if ($('#rules', app)) $('#rules', app).onclick = () => showRules(def);
+    $$('[data-rm]', app).forEach(b => b.onclick = () => { st.players.splice(+b.dataset.rm, 1); draw(); });
+    $$('[data-up]', app).forEach(b => b.onclick = () => { const i = +b.dataset.up; [st.players[i - 1], st.players[i]] = [st.players[i], st.players[i - 1]]; draw(); });
+    $$('[data-av]', app).forEach(b => b.onclick = () => editPlayerModal(b.dataset.av, draw));
+    $$('[data-addp]', app).forEach(b => b.onclick = () => { if (st.players.length < def.max) { st.players.push(b.dataset.addp); draw(); } else toast(`Maximum ${def.max} joueurs`); });
+    $('#addf', app).onsubmit = e => {
+      e.preventDefault();
+      const v = $('#newp', app).value.trim();
+      if (!v) return;
+      if (st.players.includes(v)) return toast('Déjà dans la partie');
+      if (st.players.length >= def.max) return toast(`Maximum ${def.max} joueurs`);
+      st.players.push(v); draw();
+      $('#newp', app).focus();
+    };
+    if ($('#opts', app)) bindForm($('#opts', app), () => st.options, soft => { if (!soft) draw(); });
+    $('#start', app).onclick = () => startGame(def, st);
+  };
+  draw();
+}
+
+function optionField(o, value) {
+  const path = o.key;
+  if (o.type === 'checkbox') return `<label class="checkbox"><input type="checkbox" data-path="${path}" ${value ? 'checked' : ''}> ${esc(o.label)}</label>${o.hint ? `<p class="hint">${o.hint}</p>` : ''}`;
+  let input;
+  if (o.type === 'select') input = UI.select(path, value, o.choices);
+  else if (o.type === 'chips') input = UI.chips(path, value, o.choices);
+  else if (o.type === 'number') input = UI.number(path, value, { min: o.min ?? '', step: o.step ?? 1 });
+  else input = `<input type="text" data-path="${path}" value="${esc(value)}">`;
+  return `<label class="field"><span>${esc(o.label)}</span>${input}</label>${o.hint ? `<p class="hint">${o.hint}</p>` : ''}`;
+}
+
+function startGame(def, st) {
+  const s = {
+    id: uid(), gameId: def.id, players: st.players.slice(), options: clone(st.options),
+    rounds: [], draft: null, editing: null, data: { firstDealer: 0 }, createdAt: Date.now(), finishedAt: null
+  };
+  if (def.init) def.init(s);
+  Store.data.sessions.unshift(s);
+  Store.rememberPlayers(s.players);
+  Store.save();
+  go('#/play/' + s.id);
+}
+
+function showRules(def) {
+  modal(`<h2>${def.icon} ${esc(def.name)} – rappel</h2><div class="rules">${def.rules}</div>
+    <div class="actions"><button class="btn" data-close>OK</button></div>`);
+}
+
+/* ======================= PARTIE ======================= */
+function renderPlay(s) {
+  const def = GAMES[s.gameId];
+  setGameColor(def.color);
+  app.innerHTML = `
+    <div class="topbar"><button class="icon-btn" data-go="#/">←</button>
+      <h1>${def.icon} ${esc(def.name)}</h1>
+      ${def.rules ? '<button class="icon-btn" id="rules" title="Règles">?</button>' : ''}
+      <button class="icon-btn" id="menu" title="Menu">⋮</button></div>
+    <div id="top"></div>
+    <div id="body"></div>`;
+  $('[data-go]', app).onclick = () => go('#/');
+  if ($('#rules', app)) $('#rules', app).onclick = () => showRules(def);
+  $('#menu', app).onclick = () => playMenu(s);
+
+  const top = $('#top', app);
+  const body = $('#body', app);
+  const refreshTop = () => renderTop(s, top);
+  refreshTop();
+
+  if (def.type === 'rounds') renderRoundsBody(s, def, body, refreshTop);
+  else if (def.type === 'counters') renderCountersBody(s, def, body, refreshTop);
+  else def.renderBody(s, body, refreshTop);
+}
+
+function renderTop(s, el) {
+  const def = GAMES[s.gameId];
+  const rk = rankingOf(s);
+  const status = def.status ? def.status(s) : '';
+  const dealerInfo = (!s.finishedAt && def.dealerRole) ? (() => {
+    const idx = s.editing ?? s.rounds.length;
+    const di = dealerIndex(s, idx);
+    return `<div class="dealer-pill"><span>🃏 ${esc(def.dealerRole)} : <b>${esc(s.players[di])}</b></span>
+      <button type="button" class="mini-btn" id="rot-dealer" title="Changer le donneur">↻</button></div>`;
+  })() : '';
+
+  let html = '';
+  if (s.finishedAt) {
+    const winners = rk.filter(x => x.rank === 1).map(x => esc(x.name)).join(' & ');
+    html += `<div class="card podium"><div class="trophy">🏆</div><h2>${winners}</h2>
+      <p class="muted">Partie terminée le ${fmtDate(s.finishedAt)}</p>
+      <div class="actions">
+        <button class="btn" id="share-pod">📤 Partager</button>
+        <button class="btn secondary" id="resume">Reprendre</button>
+      </div></div>`;
+  } else if (status || dealerInfo) {
+    html += `<div class="banner${def.isOver && def.isOver(s) ? ' over' : ''}">${status ? `<div>${status}</div>` : ''}${dealerInfo}</div>`;
+  }
+  html += `<div class="ranking">${rk.map(x => `
+    <div class="rank-card${x.rank === 1 ? ' first' : ''}" style="border-left:4px solid ${colorOf(x.name)}">
+      <span class="medal">${MEDALS[x.rank - 1] || x.rank}</span>
+      ${avatar(x.name, 'sm')}
+      <span class="nm">${esc(x.name)}</span>
+      <span class="tot">${fmt(x.total)}</span></div>`).join('')}</div>`;
+  if (!s.finishedAt && def.isOver && def.isOver(s)) {
+    html += `<button class="btn block" id="finish" style="margin-bottom:14px">🏁 Terminer la partie</button>`;
+  }
+  el.innerHTML = html;
+  if ($('#resume', el)) $('#resume', el).onclick = () => { s.finishedAt = null; Store.save(); renderPlay(s); };
+  if ($('#share-pod', el)) $('#share-pod', el).onclick = () => sharePodium(s);
+  if ($('#finish', el)) $('#finish', el).onclick = () => finishGame(s);
+  if ($('#rot-dealer', el)) $('#rot-dealer', el).onclick = () => {
+    s.data ||= {};
+    s.data.firstDealer = (num(s.data.firstDealer) + 1) % s.players.length;
+    Store.save(); renderTop(s, el);
+  };
+}
+
+function finishGame(s) {
+  s.finishedAt = Date.now();
+  Store.save();
+  renderPlay(s);
+  celebrate();
+  toast('Partie terminée 🏆');
+}
+
+function playMenu(s) {
+  const def = GAMES[s.gameId];
+  modal(`<h2>Partie</h2>
+    <p class="hint">${s.players.map(esc).join(', ')}<br>Commencée le ${fmtDate(s.createdAt)}</p>
+    ${s.finishedAt ? '<button class="btn block" id="m-share" style="margin-bottom:10px">📤 Partager le podium</button>' : '<button class="btn block" id="m-finish" style="margin-bottom:10px">🏁 Terminer la partie</button>'}
+    <button class="btn secondary block" id="m-settings" style="margin-bottom:10px">⚙️ Affichage & écran allumé</button>
+    <button class="btn secondary block" id="m-again" style="margin-bottom:10px">🔁 Nouvelle partie (mêmes joueurs)</button>
+    <button class="btn danger block" id="m-del" style="margin-bottom:10px">🗑️ Supprimer cette partie</button>
+    <button class="btn secondary block" data-close>Fermer</button>`, (el, close) => {
+    if ($('#m-finish', el)) $('#m-finish', el).onclick = () => { close(); finishGame(s); };
+    if ($('#m-share', el)) $('#m-share', el).onclick = () => { close(); sharePodium(s); };
+    $('#m-settings', el).onclick = () => { close(); settingsModal(); };
+    $('#m-again', el).onclick = () => { close(); startGame(def, { players: s.players, options: s.options }); };
+    $('#m-del', el).onclick = async () => {
+      close();
+      if (await confirmBox('Supprimer définitivement cette partie ?', 'Supprimer', true)) {
+        Store.data.sessions = Store.data.sessions.filter(x => x.id !== s.id);
+        Store.save(); go('#/');
+      }
+    };
+  });
+}
+
+/* ---------- Jeux par manches ---------- */
+function renderRoundsBody(s, def, body, refreshTop) {
+  const cols = columnsOf(s);
+  body.innerHTML = `${s.finishedAt ? '' : '<section class="card" id="draft"></section>'}<section class="card" id="rounds"></section>`;
+  const draftEl = $('#draft', body);
+  const roundsEl = $('#rounds', body);
+  const idx = () => (s.editing ?? s.rounds.length);
+  if (!s.draft) s.draft = def.newDraft(s, idx());
+
+  function drawPreview() {
+    const res = def.compute(s, s.draft, idx());
+    const pv = $('#pv', draftEl);
+    pv.innerHTML = `
+      ${res.info ? `<p class="hint">${res.info}</p>` : ''}
+      ${res.warning ? `<p class="warning">⚠️ ${res.warning}</p>` : ''}
+      ${res.error ? `<p class="error">${res.error}</p>` : ''}
+      ${res.scores ? `<div class="preview">${cols.map((c, i) => `<div><span>${esc(c)}</span><b class="${signCls(res.scores[i])}">${signed(res.scores[i])}</b></div>`).join('')}</div>` : ''}`;
+    $('#validate', draftEl).disabled = !!res.error || !res.scores;
+  }
+
+  function redrawForm() {
+    if (!draftEl) return;
+    $('#form', draftEl).innerHTML = def.renderDraft(s, s.draft, idx());
+    drawPreview();
+  }
+
+  function drawDraft() {
+    if (!draftEl) return;
+    const i = idx();
+    const editing = s.editing !== null && s.editing !== undefined;
+    draftEl.innerHTML = `
+      <h2>${editing ? '✏️ Modifier : ' : ''}${esc(def.roundName ? def.roundName(s, i) : 'Manche ' + (i + 1))}</h2>
+      <div id="form">${def.renderDraft(s, s.draft, i)}</div>
+      <div id="pv"></div>
+      <div class="actions">
+        ${editing ? '<button class="btn danger" id="delround" style="flex:none">🗑️</button><button class="btn secondary" id="cancel">Annuler</button>' : '<button class="btn secondary" id="reset" style="flex:none" title="Effacer">↺</button>'}
+        <button class="btn" id="validate">${editing ? 'Enregistrer' : 'Valider la manche'}</button>
+      </div>`;
+    drawPreview();
+    $('#validate', draftEl).onclick = validate;
+    if ($('#cancel', draftEl)) $('#cancel', draftEl).onclick = () => { s.editing = null; s.draft = def.newDraft(s, s.rounds.length); save(); drawDraft(); drawRounds(); refreshTop(); };
+    if ($('#reset', draftEl)) $('#reset', draftEl).onclick = () => { s.draft = def.newDraft(s, idx()); save(); drawDraft(); };
+    if ($('#delround', draftEl)) $('#delround', draftEl).onclick = async () => {
+      if (!await confirmBox('Supprimer cette manche ?', 'Supprimer', true)) return;
+      s.rounds.splice(s.editing, 1);
+      s.editing = null; s.draft = def.newDraft(s, s.rounds.length);
+      save(); drawDraft(); drawRounds(); refreshTop();
+    };
+  }
+
+  function save() { Store.save(); }
+
+  function validate() {
+    const i = idx();
+    const res = def.compute(s, s.draft, i);
+    if (res.error || !res.scores) return;
+    const round = { scores: res.scores.map(v => Math.round(num(v) * 10) / 10), draft: clone(s.draft), label: res.label || null, extra: res.extra || null };
+    const wasEditing = s.editing !== null && s.editing !== undefined;
+    if (wasEditing) s.rounds[s.editing] = round; else s.rounds.push(round);
+    s.editing = null;
+    s.draft = def.newDraft(s, s.rounds.length);
+    save();
+    drawDraft(); drawRounds(); refreshTop();
+    toast(wasEditing ? 'Manche modifiée ✔' : 'Manche enregistrée ✔');
+    if (!wasEditing && def.isOver && def.isOver(s)) {
+      confirmBox('🏁 Fin de partie atteinte ! Afficher le résultat ?', 'Terminer').then(ok => { if (ok) finishGame(s); });
+    } else window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function drawRounds() {
+    if (!s.rounds.length) { roundsEl.innerHTML = '<p class="empty">Aucune manche jouée pour l\'instant.</p>'; return; }
+    const running = zeros(cols.length);
+    const rows = s.rounds.map((r, k) => {
+      r.scores.forEach((v, c) => { running[c] += num(v); });
+      return `<tr data-edit="${k}" class="${s.editing === k ? 'editing' : ''}">
+        <td>${esc(r.label || (def.roundName ? def.roundName(s, k) : 'M' + (k + 1)))}</td>
+        ${r.scores.map((v, c) => `<td><span class="${signCls(v)}">${signed(v)}</span><small>${fmt(running[c])}</small></td>`).join('')}</tr>`;
+    }).join('');
+    roundsEl.innerHTML = `<h2>Feuille de score</h2>
+      <p class="hint">Touchez une manche pour la corriger.</p>
+      <div class="table-wrap"><table class="score">
+        <thead><tr><th></th>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><td>Total</td>${totalsOf(s).map(t => `<td>${fmt(t)}</td>`).join('')}</tr></tfoot>
+      </table></div>`;
+    $$('[data-edit]', roundsEl).forEach(tr => tr.onclick = () => {
+      if (s.finishedAt) return toast('Reprenez la partie pour modifier');
+      const k = +tr.dataset.edit;
+      s.editing = k;
+      s.draft = clone(s.rounds[k].draft);
+      save(); drawDraft(); drawRounds(); refreshTop();
+      window.scrollTo({ top: draftEl.offsetTop - 70, behavior: 'smooth' });
+    });
+  }
+
+  if (draftEl) {
+    bindForm(draftEl, () => s.draft, soft => {
+      save();
+      if (soft) drawPreview();
+      else redrawForm();
+    });
+    draftEl.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn || !def.actions || !def.actions[btn.dataset.action]) return;
+      def.actions[btn.dataset.action]({
+        session: s, draft: s.draft, idx: idx(), dataset: btn.dataset,
+        refresh: () => { save(); redrawForm(); }
+      });
+    });
+    drawDraft();
+  }
+  drawRounds();
+}
+
+/* ---------- Jeux à compteurs (avec Annuler) ---------- */
+function renderCountersBody(s, def, body, refreshTop) {
+  s.data.c ||= s.players.map(() => ({}));
+  s.data.g ||= {};
+  s.data._undo ||= [];
+
+  const snapshot = () => ({ c: clone(s.data.c), g: clone(s.data.g) });
+  const pushUndo = snap => {
+    s.data._undo.push(snap);
+    if (s.data._undo.length > 40) s.data._undo.shift();
+  };
+
+  const draw = () => {
+    const globals = def.globalCounters ? def.globalCounters(s) : [];
+    const undoCount = s.data._undo.length;
+    body.innerHTML = `
+      ${!s.finishedAt ? `<div class="undo-bar">
+        <button type="button" class="btn secondary" id="undo-btn" ${undoCount ? '' : 'disabled'}>↩️ Annuler${undoCount ? ` (${undoCount})` : ''}</button>
+      </div>` : ''}
+      ${globals.length ? `<div class="card">${globals.map(g => counterLine(`g.${g.key}`, s.data.g[g.key] ?? g.min ?? 0, g)).join('')}</div>` : ''}
+      ${s.players.map((p, i) => {
+        const counters = def.counters(s, i);
+        return `<div class="card counter-player" style="border-left-color:${colorOf(p)}">
+          <div class="head"><span class="phead">${avatar(p)}<b>${esc(p)}</b></span><span class="big">${fmt(def.score(s, i))}</span></div>
+          ${counters.map(c => counterLine(`c.${i}.${c.key}`, s.data.c[i][c.key] ?? c.start ?? 0, c)).join('')}
+        </div>`;
+      }).join('')}
+      ${def.footer ? def.footer(s) : ''}`;
+    if ($('#undo-btn', body)) {
+      $('#undo-btn', body).onclick = () => {
+        if (!s.data._undo.length) return;
+        const prev = s.data._undo.pop();
+        s.data.c = prev.c; s.data.g = prev.g;
+        Store.save(); draw(); refreshTop();
+        toast('Action annulée ↩️');
+      };
+    }
+  };
+  if (!s.finishedAt) {
+    body.addEventListener('click', e => {
+      if (e.target.closest('button[data-path]')) pushUndo(snapshot());
+    }, true);
+    bindForm(body, () => s.data, () => { Store.save(); draw(); refreshTop(); });
+  }
+  draw();
+}
+
+function counterLine(path, value, c) {
+  const a = (k, v) => v !== undefined ? ` data-${k}="${v}"` : '';
+  const btn = st => `<button type="button" class="${st < 0 ? 'minus' : 'plus'}" data-path="${path}" data-step="${st}"${a('min', c.min)}${a('max', c.max)}>${st > 0 ? '+' + st : st}</button>`;
+  const steps = c.steps || [-1, 1];
+  return `<div class="counter-line">
+    <span class="lbl">${c.label}${c.hint ? `<br><span class="hint">${c.hint}</span>` : ''}</span>
+    <div class="btns">${steps.filter(x => x < 0).map(btn).join('')}</div>
+    <span class="v">${fmt(num(value))}${c.max !== undefined && c.showMax ? `<small class="muted">/${c.max}</small>` : ''}</span>
+    <div class="btns">${steps.filter(x => x > 0).map(btn).join('')}</div>
+  </div>`;
+}
+
+/* ======================= DÉMARRAGE ======================= */
+Store.load();
+applySettings();
+if (window.matchMedia) {
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (Store.data.settings.theme === 'auto') applySettings();
+  });
+}
+window.addEventListener('hashchange', route);
+route();
+  </script>
+</body>
+</html>
